@@ -308,6 +308,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-o
 .tcat{width:130px;height:130px;align-self:center;animation:bob 2.4s ease-in-out infinite}
 .tsay{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;font-family:'Space Grotesk',Inter,sans-serif;font-size:19px;min-height:84px}
 .choice:disabled{opacity:.4;text-decoration:line-through}
+.wipe{position:fixed;inset:0;z-index:45;pointer-events:none;background:linear-gradient(90deg,transparent 0,#f6e6cf 30%,#f6e6cf 70%,transparent 100%);transform:translateX(-110%);animation:wipe 1.2s ease-in-out forwards}
+@keyframes wipe{to{transform:translateX(110%)}}
 </style>
 <div class="veil" id="dlg" hidden><div class="sheet" id="dlgSheet" role="button" tabindex="0" aria-label="Next line"><div class="who" id="dlgWho"></div><div class="line" id="dlgLine"></div><div class="tapnext"><button type="button" id="dlgSkip" class="skip">Skip</button><span>Tap to continue</span></div></div></div>
 <div class="veil modal" id="modal" hidden><div class="sheet" id="modalSheet"></div></div>
@@ -544,11 +546,14 @@ function combine(){
   if(S.found.includes(out)){ sfx('fail'); say("You already made that. I remember. I remember everything."); renderSlots(); save(); return; }
   discover(out, a, b); return;
  }
- S.streak = (S.streak||0) + 1;
+ S.streak = (S.streak||0) + 1; S.ft = (S.ft||0) + 1;
  if(S.streak >= 5){ S.streak = 0; hintLevel = Math.min(3, hintLevel+1); sfx('near'); say(HINTS[S.stage][hintLevel-1]); renderSlots(); save(); return; }
  const near = NEAR[k];
  if(near && OBJ[near[0]].st === S.stage && !S.found.includes(near[0])){ sfx('near'); say(near[1]); renderSlots(); save(); return; }
  sfx('fail');
+ if(S.ft >= 7 && !S.pr.wipe){ S.pr.wipe = 1; save(); renderSlots(); say("U want a screen wipe? It'll wipe out your abysmal progress.");
+  setTimeout(() => wipeFx(() => { $('inv').style.visibility = 'hidden'; }), 2200);
+  setTimeout(() => { $('inv').style.visibility = ''; say("Kidding. Your abysmal progress survives. For now."); }, 3600); return; }
  if(QUIP[k] && !S.spec.includes(k)){ S.spec.push(k); say(QUIP[k]); }
  else say(pickPool());
  renderSlots(); save();
@@ -677,7 +682,7 @@ function hunt(id){
      if(lit){ c.obs += dt; ringOn = true; ring.style.transform = 'translate('+(c.x-40)+'px,'+(c.y-40)+'px)'; ring.style.background = 'conic-gradient(#ffd25a '+(c.obs/1.3*360)+'deg, transparent 0)';
       if(c.obs >= 1.3 && !over){
        over = true; sfx('win');
-       if(round === 0){ help("Okay, you saw me. Bet you can't do it twice."); setTimeout(() => { round = 1; over = false; setup(); help('Find him again. Smaller light this time.'); }, 1400); }
+       if(round === 0){ help("Okay, you saw me. Try to grab me and one kick I'll give you."); setTimeout(() => { round = 1; over = false; setup(); help('Find him again. Smaller light this time.'); }, 1400); }
        else { help("Fine. FINE. You found me."); setTimeout(() => { cancelAnimationFrame(raf); G.remove(); clearStage(1); }, 1400); return; }
       }
      } else {
@@ -705,7 +710,7 @@ const TALK = [
  ["Even if I give it back, what's in it for me?",[
   ["A lifetime supply of tuna.",0,"I already have tuna. You gave me tuna. Several times."],
   ["Fame. The only cat in history to rob Santa and get away with it.",1,"Famous. I do like the sound of that."],
-  ["A belly rub.",0,"Absolutely not. I'm a criminal mastermind."]]],
+  ["A belly rub.",0,"Touch my belly and one kick I'll give you."]]],
  ["Santa's going to put me on the naughty list.",[
   ["I'll put in a good word for you.",0,"With Santa? You let a cat out of a box. You have no pull."],
   ["You're already on it. Page one. In bold.",1,"...Page ONE? Honestly? Flattered."],
@@ -716,7 +721,7 @@ const TALK = [
   ["Because there's a sequel and you're in it.",0,"...Tempting. Still no."]]]
 ];
 function talk(id){
- dialogue([['MC',"Your " + OBJ[id].n.toLowerCase() + " worked. He's cornered, and he's still clutching your present."],['CAT',"Let's talk. Cat to human. Convince me."]], () => {
+ dialogue([['MC',"Your " + OBJ[id].n.toLowerCase() + " worked. He's cornered, and he's still clutching your present."],['CAT',"Let's talk. Come any closer and one kick I'll give you."],['CAT',"Convince me."]], () => {
   const G = document.createElement('div'); G.id = 'talk';
   G.innerHTML = '<div class="tk"><div class="hud2"><h3>Talk him down</h3><span>His smugness</span><div class="bar"><i id="tSmug" style="width:100%"></i></div></div><div class="tcat">'+catHead('real','#e8402a',true)+'</div><div class="tsay" id="tSay" aria-live="polite"></div><div class="choices" id="tOpts"></div></div>';
   document.body.appendChild(G);
@@ -793,10 +798,14 @@ function journal(){
  $('jClose').onclick = closeModal;
 }
 function menu(){
- modal('<h3>Menu</h3><div class="row2"><button class="btn ghost" type="button" id="mSound">Sound: '+(S.muted?'off':'on')+'</button><button class="btn ghost" type="button" id="mRestart">Start over</button></div><button class="btn" type="button" id="mClose">Back to the lab</button>');
+ modal('<h3>Menu</h3><div class="row2"><button class="btn ghost" type="button" id="mSound">Sound: '+(S.muted?'off':'on')+'</button><button class="btn ghost" type="button" id="mRestart">Screen wipe</button></div><button class="btn" type="button" id="mClose">Back to the lab</button>');
  $('mSound').onclick = () => { S.muted = !S.muted; save(); menu(); };
- $('mRestart').onclick = () => { modal('<h3>Start over?</h3><p>All your discoveries will be lost. The cat will be thrilled.</p><div class="row2"><button class="btn ghost" type="button" id="rNo">Keep playing</button><button class="btn" type="button" id="rYes">Start over</button></div>'); $('rNo').onclick = closeModal; $('rYes').onclick = restart; };
+ $('mRestart').onclick = () => { modal('<h3>U want a screen wipe?</h3><p>It\'ll wipe out your abysmal progress. All of it.</p><div class="row2"><button class="btn ghost" type="button" id="rNo">No thanks</button><button class="btn" type="button" id="rYes">Wipe it</button></div>'); $('rNo').onclick = closeModal; $('rYes').onclick = () => { closeModal(); wipeFx(restart); }; };
  $('mClose').onclick = closeModal;
+}
+function wipeFx(after){
+ const w = document.createElement('div'); w.className = 'wipe'; document.body.appendChild(w);
+ noise(0,.5,.08,600); setTimeout(() => { if(after) after(); }, 600); setTimeout(() => w.remove(), 1300);
 }
 function restart(){ S = fresh(); save(); location.hash = ''; closeModal(); $('s-end').hidden = true; $('s-game').hidden = true; $('s-title').hidden = false; $('posterBox').innerHTML = ''; musicOn = false; }
 
