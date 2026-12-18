@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schrödinger's Box</title>
+<meta name="claude:search" content="A short mobile puzzle game about a mischievous cat who escapes a box in a cardboard spaceship. The player combines everyday objects into inventions to locate, lure and capture him, while he heckles every attempt. Dark space setting with illustrated characters, a crafting bench and a discovery journal; similar to combination games like Little Alchemy.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=Rye&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#120d16;--panel:#1d1622;--raise:#271e2e;--ink:#f6e6cf;--mute:#c4b3a3;--acc:#ff7a1a;--teal:#5fe0d4;--line:#3a2d40;--gold:#ffd25a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;line-height:1.08;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+[hidden]{display:none!important}
+#app{max-width:520px;margin:0 auto;min-height:100vh;position:relative}
+.btn{min-height:48px;padding:0 20px;border-radius:14px;background:var(--acc);color:#1b0f06;font-weight:600;font-size:16px}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.ghost{background:var(--raise);color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<style>
+#s-title{min-height:100vh;display:flex;flex-direction:column;justify-content:center;gap:22px;padding:32px 22px}
+#s-title svg{width:min(260px,70%);height:auto;align-self:center;animation:wobble 3.2s ease-in-out infinite}
+@keyframes wobble{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+#s-title h1{font-size:40px;text-align:center}
+#s-title p{margin:0;text-align:center;color:var(--mute)}
+#s-title form{display:flex;flex-direction:column;gap:10px}
+#s-title label{font-size:14px;color:var(--mute)}
+#nameIn{min-height:50px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:16px Inter,sans-serif;padding:0 14px}
+</style>
+<section id="s-title">
+<svg viewBox="0 0 200 170" aria-hidden="true">
+<polygon points="30,60 70,36 190,36 150,60" fill="#5e3c1e"></polygon>
+<polygon points="30,60 150,60 150,160 30,160" fill="#c98a4b"></polygon>
+<polygon points="150,60 190,36 190,136 150,160" fill="#9a6533"></polygon>
+<rect x="80" y="60" width="18" height="100" fill="#e7c48f" opacity=".75"></rect>
+<g stroke="#5a3417" stroke-width="4" fill="none" stroke-linecap="round"><path d="M46 128V104M40 110l6-6 6 6M62 128V104M56 110l6-6 6 6M40 136h28"></path></g>
+<text x="122" y="122" font-family="Space Grotesk,sans-serif" font-size="40" font-weight="700" fill="#5a3417" text-anchor="middle">?</text>
+</svg>
+<h1>Schrödinger's Box</h1>
+<p>Inside this box is a cat. Possibly.</p>
+<form id="nameForm">
+<label for="nameIn">Your name, observer</label>
+<input id="nameIn" autocomplete="off" maxlength="20" placeholder="Type your name">
+<button class="btn" type="submit">Open the box</button>
+</form>
+</section>
+
+<style>
+#s-game{height:100vh;height:100dvh;padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+#s-game>*{flex:none}
+.top{display:flex;align-items:center;gap:8px}
+.prog{display:flex;gap:6px;flex:1;align-items:center}
+.prog span{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--mute)}
+.prog svg{width:22px;height:22px;transition:opacity .3s,transform .3s}
+.prog .done svg path{fill:var(--gold)}
+.prog .gone svg{opacity:0;transform:translateY(-12px) scale(.6)}
+.icon-btn{min-width:44px;height:44px;border-radius:12px;background:var(--panel);display:grid;place-items:center;padding:0 10px;font-size:14px}
+.art{position:relative;border-radius:18px;overflow:hidden;background:#0e0a10;height:clamp(110px,19dvh,180px);width:100%}
+.art .sky{position:absolute;inset:0;width:100%;height:100%}
+.pilot{position:absolute;left:0;top:0;width:120px;height:92px;padding:0;transition:transform 2.6s ease-in-out;will-change:transform}
+.pilot .pin{display:block;width:100%;height:100%;animation:bob 1.8s ease-in-out infinite}
+.pilot svg{width:100%;height:100%;display:block;overflow:visible}
+.pilot.left svg{transform:scaleX(-1)}
+.pilot .sp-c{display:none}.art.flip .sp-s{display:none}.art.flip .sp-c{display:block}
+.pilot.hop .pin{animation:hop .5s ease}
+.fl{animation:flick .18s steps(2) infinite;transform-origin:30px 76px}
+@keyframes flick{50%{transform:scaleX(.75)}}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-6px) rotate(3deg)}}
+@keyframes hop{30%{transform:translateY(-16px) rotate(-8deg)}60%{transform:translateY(2px)}}
+.say{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:8px 12px;min-height:52px;font-size:15px;line-height:1.35;position:relative}
+.say::before{content:"";position:absolute;top:-8px;left:38%;width:14px;height:14px;background:var(--panel);border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
+.say b{color:var(--teal);font-weight:600;margin-right:6px}
+.say.pop{animation:pop .35s ease}
+@keyframes pop{0%{transform:scale(.97);opacity:.4}100%{transform:none;opacity:1}}
+.mission h2{font-size:18px}
+.mission p{margin:1px 0 0;color:var(--mute);font-size:14px;line-height:1.3}
+.bench{background:var(--panel);border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.slots{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px}
+.slot{min-height:62px;border-radius:14px;border:2px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;color:var(--mute);padding:6px;text-align:center}
+.slot.full{border-style:solid;border-color:var(--acc);color:var(--ink);background:var(--raise)}
+.slot svg{width:28px;height:28px}
+.plus{font-size:24px;color:var(--mute)}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.acts .btn{padding:0 8px;min-height:44px}
+.hintrow{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mute)}
+.hintrow button{min-height:44px;padding:0 12px;border-radius:12px;background:var(--raise);color:var(--ink)}
+.inv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.invwrap{flex:1 1 auto!important;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-bottom:4px}
+.it{min-height:66px;border-radius:14px;background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 4px;font-size:12px;line-height:1.2;text-align:center;border:1px solid transparent;transition:transform .12s}
+.it:active{transform:scale(.95)}
+.it svg{width:28px;height:28px}
+.it.made{background:var(--raise);border-color:#4b3a52}
+.it.new{animation:glow 1.6s ease 2}
+@keyframes glow{50%{border-color:var(--gold);box-shadow:0 0 0 3px #ffd25a44}}
+.invhead{display:flex;justify-content:space-between;align-items:baseline}
+.invhead h3{font-size:16px}
+.invhead span{font-size:13px;color:var(--mute)}
+#s-game.glitch{animation:jit .09s steps(2) infinite;filter:contrast(1.4) saturate(1.6)}
+#s-game.glitch .art{animation:hue .3s steps(3) infinite}
+@keyframes jit{0%{transform:translate(0,0)}25%{transform:translate(-4px,2px) skewX(3deg)}50%{transform:translate(3px,-2px)}75%{transform:translate(-2px,-1px) skewX(-4deg)}}
+@keyframes hue{0%{filter:hue-rotate(0)}50%{filter:hue-rotate(140deg) invert(.15)}100%{filter:hue-rotate(260deg)}}
+</style>
+<section id="s-game" hidden>
+<div class="top">
+<div class="prog" id="prog"></div>
+<button class="icon-btn" id="jBtn" type="button">Journal</button>
+<button class="icon-btn" id="mBtn" type="button" aria-label="Menu">•••</button>
+</div>
+<div class="art" id="art"><svg class="sky" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="skyg" cx="55%" cy="45%" r="80%"><stop offset="0" stop-color="#241a2c"/><stop offset="1" stop-color="#0e0a10"/></radialGradient></defs><rect width="400" height="200" fill="url(#skyg)"/><g fill="#f3e2c4"><circle cx="30" cy="30" r="1.3"/><circle cx="90" cy="150" r="1"/><circle cx="150" cy="40" r="1.4"/><circle cx="220" cy="170" r="1"/><circle cx="260" cy="25" r="1.2"/><circle cx="330" cy="140" r="1.3"/><circle cx="380" cy="60" r="1"/><circle cx="60" cy="100" r="1.1"/><circle cx="200" cy="90" r=".9"/></g><circle cx="345" cy="45" r="22" fill="#e07a3a"/><ellipse cx="345" cy="48" rx="40" ry="8" fill="none" stroke="#f3d2a2" stroke-width="1.5" stroke-dasharray="2 5" opacity=".5" transform="rotate(-14 345 48)"/></svg><button type="button" class="pilot" id="pilot" aria-label="Poke the cat"><span class="pin"><span class="sp-s"><svg viewBox="-10 0 130 100" aria-hidden="true"><path class="fl" d="M30 70 C18 66 8 74 -8 74 C8 78 18 86 30 82Z" fill="#ffb000"/><rect x="24" y="68" width="10" height="16" rx="2" fill="#8b95a1"/><path d="M46 52 C34 46 30 36 36 30 C40 26 46 30 42 34" stroke="#4f5260" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="62" cy="36" rx="22" ry="19" fill="#5a5e6d"/><path d="M44 30 L43 10 L57 24Z" fill="#5f6372"/><path d="M47 26 L46 15 L54 23Z" fill="#e8a7a0"/><path d="M70 22 Q80 14 88 20 L90 32 Q82 28 76 31Z" fill="#555866"/><path d="M42 22 C52 15 74 14 84 20" stroke="#3a2a20" stroke-width="3" fill="none"/><circle cx="55" cy="20" r="6" fill="#3fd0c9" stroke="#ff7a1a" stroke-width="2.5"/><circle cx="69" cy="19" r="6" fill="#3fd0c9" stroke="#ff7a1a" stroke-width="2.5"/><path d="M50 38 Q55 35 60 38 Q55 41 50 38Z M64 37 Q69 33 74 37 Q69 40 64 37Z" fill="#ffd25a"/><path d="M49 38 Q55 35 61 38 M63 37 Q69 33.5 75 37" stroke="#2b2d36" stroke-width="1.6" fill="none"/><path d="M60 42 L64 42 L62 44.5Z" fill="#e8a7a0"/><path d="M57 47 Q61 50 63 46 Q67 51 72 44" stroke="#2b2d36" stroke-width="1.6" fill="none"/><path d="M68 48 L69.5 51.5 L71 47.5Z" fill="#fff"/><path d="M44 52 Q62 60 80 52 L79 58 Q62 66 45 58Z" fill="#e8402a"/><path d="M78 54 C90 52 98 46 108 44 C102 50 98 52 110 54 C98 60 88 60 79 60Z" fill="#e8402a"/><polygon points="30,60 38,54 92,54 84,60" fill="#5e3c1e"/><rect x="30" y="60" width="54" height="30" fill="#c98a4b"/><polygon points="84,60 92,54 92,84 84,90" fill="#9a6533"/><rect x="54" y="60" width="6" height="30" fill="#e7c48f" opacity=".8"/><ellipse cx="48" cy="60" rx="6" ry="3.5" fill="#5f6372"/><ellipse cx="72" cy="60" rx="6" ry="3.5" fill="#5f6372"/><polygon points="34,88 26,99 46,90" fill="#ff7a1a"/><polygon points="78,88 86,99 84,88" fill="#e0621a"/></svg></span><span class="sp-c"><svg viewBox="-10 0 130 100" aria-hidden="true"><path class="fl" d="M30 70 C18 66 8 74 -8 74 C8 78 18 86 30 82Z" fill="#ffb000"/><rect x="24" y="68" width="10" height="16" rx="2" fill="#8b95a1"/><path d="M46 52 C34 46 30 36 36 30 C40 26 46 30 42 34" stroke="#4f5260" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="62" cy="36" rx="22" ry="19" fill="#5a5e6d"/><path d="M44 30 L43 10 L57 24Z" fill="#5f6372"/><path d="M47 26 L46 15 L54 23Z" fill="#e8a7a0"/><path d="M70 22 Q80 14 88 20 L90 32 Q82 28 76 31Z" fill="#555866"/><path d="M49 22 C48 12 51 5 57 4 C60 3 61 7 62 7 C63 7 65 3 68 4 C74 5 77 12 76 22Z" fill="#7d4a28"/><rect x="49" y="17" width="27" height="4" fill="#2b1a10"/><path d="M32 20 C40 26 50 26 62 25 C74 26 84 26 92 20 C90 29 78 31 62 31 C46 31 34 29 32 20Z" fill="#8c5530"/><path d="M50 38 Q55 35 60 38 Q55 41 50 38Z M64 37 Q69 33 74 37 Q69 40 64 37Z" fill="#ffd25a"/><path d="M49 38 Q55 35 61 38 M63 37 Q69 33.5 75 37" stroke="#2b2d36" stroke-width="1.6" fill="none"/><path d="M60 42 L64 42 L62 44.5Z" fill="#e8a7a0"/><path d="M57 47 Q61 50 63 46 Q67 51 72 44" stroke="#2b2d36" stroke-width="1.6" fill="none"/><path d="M68 48 L69.5 51.5 L71 47.5Z" fill="#fff"/><path d="M44 52 Q62 60 80 52 L79 58 Q62 66 45 58Z" fill="#e8402a"/><g fill="#ffe8d6"><circle cx="52" cy="57" r="1.3"/><circle cx="60" cy="60" r="1.3"/><circle cx="68" cy="59" r="1.3"/><circle cx="75" cy="56" r="1.3"/></g><polygon points="30,60 38,54 92,54 84,60" fill="#5e3c1e"/><rect x="30" y="60" width="54" height="30" fill="#c98a4b"/><polygon points="84,60 92,54 92,84 84,90" fill="#9a6533"/><rect x="54" y="60" width="6" height="30" fill="#e7c48f" opacity=".8"/><ellipse cx="48" cy="60" rx="6" ry="3.5" fill="#5f6372"/><ellipse cx="72" cy="60" rx="6" ry="3.5" fill="#5f6372"/><polygon points="34,88 26,99 46,90" fill="#ff7a1a"/><polygon points="78,88 86,99 84,88" fill="#e0621a"/></svg></span></span></button></div>
+<div class="say" id="say" aria-live="polite"><b id="sayWho">Cat</b><span id="sayTxt"></span></div>
+<div class="mission"><h2 id="mTitle"></h2><p id="mSub"></p></div>
+<div class="bench">
+<div class="slots">
+<button class="slot" id="slot0" type="button">Tap an item</button>
+<span class="plus" aria-hidden="true">+</span>
+<button class="slot" id="slot1" type="button">Tap another</button>
+</div>
+<div class="acts">
+<button class="btn" id="combine" type="button">Combine</button>
+<button class="btn ghost" id="deploy" type="button">Deploy</button>
+<button class="btn ghost" id="clear" type="button">Clear</button>
+</div>
+<div class="hintrow"><span id="hintNote">Stuck? He can't resist bragging.</span><button id="hintBtn" type="button">Hint</button></div>
+</div>
+<div class="invwrap"><div class="invhead"><h3>Lab supplies</h3><span id="invCount"></span></div>
+<div class="inv" id="inv"></div></div>
+</section>
+
+<style>
+#s-end{position:fixed;inset:0;z-index:30;overflow:auto;background:linear-gradient(#2a1640,#c2473a 55%,#f09a4b)}
+#s-end .wrap{max-width:520px;margin:0 auto;padding:20px 16px 40px;display:flex;flex-direction:column;gap:18px;min-height:100%}
+#s-end .scene{border-radius:18px;overflow:hidden;aspect-ratio:548/420;position:relative}
+#s-end .scene svg{width:100%;height:100%;display:block}
+.poster{background:#e9d2a6;color:#3a2010;border-radius:6px;padding:22px 18px;text-align:center;box-shadow:0 12px 30px #0008;transform:rotate(-1.5deg);font-family:Rye,'Space Grotesk',serif;animation:slam .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes slam{0%{transform:scale(2.2) rotate(8deg);opacity:0}100%{transform:rotate(-1.5deg);opacity:1}}
+.poster h2{font-family:Rye,serif;font-size:52px;letter-spacing:.02em}
+.poster .sub{font-size:24px;margin:4px 0 12px}
+.poster .mug{width:150px;height:150px;margin:0 auto;border:4px solid #3a2010;border-radius:4px;overflow:hidden;background:#d9bd8a}
+.poster p{font-family:Inter,sans-serif;font-size:15px;margin:12px 0 16px}
+.poster .btn{background:#8c2a1a;color:#fbe9cc;font-family:Rye,serif;font-size:20px;width:100%}
+.finale{text-align:center;color:#fff4e0;display:flex;flex-direction:column;gap:10px;padding-top:10px;animation:rise 1.2s ease}
+@keyframes rise{from{opacity:0;transform:translateY(20px)}}
+.finale h2{font-family:Rye,serif;font-size:clamp(34px,10vw,50px);line-height:1;text-shadow:0 3px 0 #5a2a3a}
+.finale .plus2{font-family:Rye,serif;font-size:22px;color:#ffd27a}
+.finale .xmas{font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:700;margin-top:14px}
+.finale p{margin:0;font-size:17px}
+.finale .again{color:#fff4e0;text-decoration:underline;min-height:44px;font-size:14px;opacity:.8}
+#blackout{position:fixed;inset:0;background:#000;z-index:40;opacity:0;pointer-events:none;transition:opacity .8s}
+#blackout.on{opacity:1}
+</style>
+<section id="s-end" hidden>
+<div class="wrap">
+<div class="scene"><svg viewBox="0 0 548 420" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="e_sunset" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1640"></stop><stop offset="0.5" stop-color="#c2473a"></stop><stop offset="0.8" stop-color="#f09a4b"></stop></linearGradient>
+<radialGradient id="e_bg" cx="55%" cy="45%" r="75%"><stop offset="0" stop-color="#241a2c"></stop><stop offset="1" stop-color="#0e0a10"></stop></radialGradient>
+<radialGradient id="e_headShade" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#737888"></stop><stop offset="1" stop-color="#474a57"></stop></radialGradient>
+<linearGradient id="e_boxFront" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d8a264"></stop><stop offset="1" stop-color="#b37a40"></stop></linearGradient>
+<radialGradient id="e_starGlow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd25a" stop-opacity="0.55"></stop><stop offset="1" stop-color="#ffd25a" stop-opacity="0"></stop></radialGradient>
+<radialGradient id="e_flame" cx="100%" cy="50%" r="100%"><stop offset="0" stop-color="#fff1c2"></stop><stop offset="0.4" stop-color="#ffb000"></stop><stop offset="1" stop-color="#ff5a1a" stop-opacity="0"></stop></radialGradient>
+<filter id="e_glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="4" result="b"></feGaussianBlur><feMerge><feMergeNode in="b"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge></filter>
+</defs>
+<rect fill="url(#e_sunset)"></rect>
+<circle cx="440" cy="250" r="56" fill="#ffd27a"></circle>
+<path d="M0 300 L60 300 L72 262 L150 262 L162 300 L548 300 L548 420 L0 420 Z" fill="#5a2a3a"></path>
+<path d="M380 300 L392 236 L500 236 L512 300 Z" fill="#6e3444"></path>
+<g fill="#ffe2b0" opacity="0.6" aria-hidden="true"><circle cx="60" cy="40" r="1.2"></circle><circle cx="160" cy="24" r="1"></circle><circle cx="300" cy="30" r="1.1"></circle><circle cx="480" cy="40" r="1"></circle></g>
+<g transform="translate(-22 -34) scale(1.08)"><g transform="rotate(-6 290 320)">
+<path d="M136 316 C96 306 60 330 18 330 C60 340 96 366 136 356 Z" fill="url(#e_flame)"></path>
+<rect x="128" y="312" width="44" height="48" rx="6" fill="#8b95a1"></rect>
+<rect x="128" y="312" width="12" height="48" rx="4" fill="#5d6670"></rect>
+<path d="M224 256 C204 236 178 222 166 198 C158 182 166 168 180 176" stroke="#4f5260" stroke-width="15" fill="none" stroke-linecap="round"></path>
+<ellipse cx="173" cy="206" rx="17" ry="6" fill="none" stroke="#f3d2a2" stroke-width="4" transform="rotate(-25 173 206)"></ellipse>
+<polygon points="170,262 210,240 410,240 370,262" fill="#4a2f18"></polygon>
+<polygon points="370,262 410,240 432,200 390,224" fill="#e0a868"></polygon>
+<g fill="#ffb35a" aria-hidden="true">
+<ellipse cx="294" cy="168" rx="65" ry="55"></ellipse>
+<path d="M243 146 L240 86 L280 126 Z"></path>
+<path d="M322 124 Q348 106 368 118 L376 144 Q360 138 348 150 Z"></path>
+<path d="M232 264 L254 212 L334 212 L356 264 Z"></path>
+</g>
+<path d="M228 264 L250 214 L330 214 L352 264 Z" fill="#4f5260"></path>
+<ellipse cx="290" cy="170" rx="64" ry="54" fill="url(#e_headShade)"></ellipse>
+<path d="M240 148 L236 88 L276 128 Z" fill="#5f6372"></path>
+<path d="M318 126 Q344 108 364 120 L372 146 Q356 140 344 152 Z" fill="#555866"></path>
+<path d="M352 116 Q364 122 372 146 Q362 140 354 138 Z" fill="#43465282"></path>
+<path d="M246 136 L244 104 L266 128 Z" fill="#e8a7a0"></path>
+<path d="M328 130 Q342 120 352 122 L348 134 Z" fill="#e8a7a0"></path>
+<path d="M256 124 C252 96 256 78 270 70 C279 66 285 78 292 78 C299 78 305 66 314 70 C328 78 332 96 328 124 Z" fill="#7d4a28"></path>
+<path d="M292 79 C290 88 290 96 292 104" stroke="#5e3519" stroke-width="3" fill="none" stroke-linecap="round"></path>
+<path d="M270 72 C276 80 280 92 278 106" stroke="#956038" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.7"></path>
+<path d="M256 106 Q292 113 328 106 L330 122 Q292 129 254 122 Z" fill="#2b1a10"></path>
+<path d="M190 100 C206 116 240 120 292 118 C344 120 378 116 394 100 C392 124 364 140 292 140 C220 140 192 124 190 100 Z" fill="#8c5530"></path>
+<path d="M206 118 C230 132 260 134 292 134 C324 134 354 132 378 118 C362 134 330 140 292 140 C254 140 222 134 206 118 Z" fill="#6b3f22"></path>
+<path d="M252 174 Q268 170 284 174 Q268 186 252 174 Z" fill="#ffd25a"></path>
+<ellipse cx="269" cy="178" rx="3.2" ry="4.6" fill="#15100c"></ellipse>
+<circle cx="270.6" cy="176.4" r="1.4" fill="#ffffff"></circle>
+<path d="M250 174 Q268 169 286 174" stroke="#2b2d36" stroke-width="3.5" fill="none" stroke-linecap="round"></path>
+<path d="M298 172 Q312 165.5 326 172 Q312 183 298 172 Z" fill="#ffd25a"></path>
+<ellipse cx="313" cy="175" rx="3.4" ry="5" fill="#15100c"></ellipse>
+<circle cx="314.8" cy="173.4" r="1.5" fill="#ffffff"></circle>
+<path d="M296 172 Q312 164.5 328 172" stroke="#2b2d36" stroke-width="3" fill="none" stroke-linecap="round"></path>
+<path d="M254 157 Q267 154 280 157" stroke="#2b2d36" stroke-width="3.5" fill="none" stroke-linecap="round"></path>
+<path d="M298 152 Q312 141 328 148" stroke="#2b2d36" stroke-width="3.5" fill="none" stroke-linecap="round"></path>
+<path d="M284 190 L296 190 L290 197 Z" fill="#e8a7a0"></path>
+<path d="M270 204 Q280 210 290 203 Q304 214 322 196" stroke="#2b2d36" stroke-width="3" fill="none" stroke-linecap="round"></path>
+<path d="M306 207 L310 216 L313 205 Z" fill="#ffffff"></path>
+<g stroke="#c9ccd6" stroke-width="1.4" opacity="0.8"><path d="M250 196 L220 192"></path><path d="M250 202 L222 206"></path><path d="M330 192 L360 186"></path><path d="M330 198 L360 200"></path></g>
+<path d="M244 214 Q290 234 336 214 L322 238 Q290 258 258 238 Z" fill="#d8352a"></path>
+<path d="M330 216 L350 210 L346 226 Z" fill="#b82a20"></path>
+<g fill="#ffe8d6" aria-hidden="true"><circle cx="266" cy="230" r="2.2"></circle><circle cx="282" cy="238" r="2.2"></circle><circle cx="298" cy="238" r="2.2"></circle><circle cx="314" cy="230" r="2.2"></circle><circle cx="290" cy="248" r="2.2"></circle><circle cx="274" cy="244" r="1.8"></circle><circle cx="306" cy="244" r="1.8"></circle></g>
+<circle cx="352" cy="232" r="70" fill="url(#e_starGlow)"></circle>
+<g transform="translate(352 230) rotate(12)" filter="url(#e_glow)"><polygon points="0,-28 8,-9 27,-9 12,4 17,23 0,12 -17,23 -12,4 -27,-9 -8,-9" fill="#ffd25a"></polygon></g>
+<path d="M326 220 C340 232 346 246 336 256" stroke="#4f5260" stroke-width="20" fill="none" stroke-linecap="round"></path>
+<ellipse cx="338" cy="254" rx="16" ry="10" fill="#5f6372"></ellipse>
+<polygon points="170,262 138,218 192,224 210,240" fill="#e0a868"></polygon>
+<rect x="170" y="262" width="200" height="120" fill="url(#e_boxFront)"></rect>
+<polygon points="370,262 410,240 410,358 370,382" fill="#9a6533"></polygon>
+<rect x="262" y="262" width="22" height="120" fill="#efd3a2" opacity="0.7"></rect>
+<g stroke="#5a3417" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M206 340 L206 312 M198 320 L206 312 L214 320"></path><path d="M226 340 L226 312 M218 320 L226 312 L234 320"></path><path d="M196 348 L236 348"></path></g>
+<circle cx="330" cy="318" r="22" fill="#241a12" stroke="#efd3a2" stroke-width="5"></circle>
+<circle cx="324" cy="312" r="5" fill="#3fd0c9" opacity="0.6"></circle>
+<ellipse cx="248" cy="264" rx="17" ry="10" fill="#5f6372"></ellipse>
+<polygon points="190,382 164,416 238,382" fill="#ff7a1a"></polygon>
+<polygon points="340,382 364,414 372,382" fill="#e0621a"></polygon>
+<polygon points="170,274 122,252 156,312" fill="#ff7a1a"></polygon>
+</g></g>
+</svg></div>
+<div id="posterBox"></div>
+</div>
+</section>
+<div id="blackout"></div>
+
+<style>
+.veil{position:fixed;inset:0;z-index:20;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}
+.sheet{width:100%;max-width:460px;background:var(--panel);border-radius:22px;padding:22px 20px;border:1px solid var(--line);box-shadow:0 20px 50px #0009;animation:up .25s ease}
+@keyframes up{from{transform:scale(.96);opacity:0}}
+#dlg .sheet{cursor:pointer;min-height:180px}
+#dlg{z-index:30}
+.who{font-weight:600;font-size:14px;margin-bottom:6px}
+.who.cat{color:var(--teal)}.who.sys{color:#a99cff}.who.mc{color:var(--acc)}
+.line{font-size:19px;line-height:1.4;font-family:'Space Grotesk',Inter,sans-serif;min-height:54px}
+.tapnext{font-size:13px;color:var(--mute);margin-top:12px;text-align:right}
+.modal .sheet{display:flex;flex-direction:column;gap:12px;max-height:86dvh;overflow:auto}
+.modal h3{font-size:24px}
+.modal p{margin:0;color:var(--mute)}
+.found{display:flex;gap:14px;align-items:center}
+.found svg{width:64px;height:64px;flex:none}
+.choices{display:grid;gap:8px}
+.choices.cats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.choice{min-height:52px;border-radius:14px;background:var(--raise);padding:10px 14px;text-align:left;font-size:16px}
+.choices.cats .choice{padding:6px;display:grid;place-items:center}
+.choices.cats svg{width:100%;height:auto}
+.choice.no{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.retort{min-height:24px;color:var(--teal)!important}
+.jl{display:flex;flex-direction:column;gap:8px}
+.je{display:flex;gap:12px;align-items:center;background:var(--raise);border-radius:14px;padding:10px}
+.je svg{width:40px;height:40px;flex:none}
+.je b{display:block}
+.je small{display:block;color:var(--mute);font-size:13px}
+.je.unk{opacity:.5}
+.je .doodle{margin-left:auto;font-size:12px;color:var(--gold);transform:rotate(-6deg)}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#arena,#shellg{position:fixed;inset:0;z-index:15;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;background:radial-gradient(circle at 72% 28%,#2c2048,#0b0812 70%)}
+.hud{position:absolute;top:0;left:0;right:0;padding:14px 16px;display:flex;flex-direction:column;gap:8px;pointer-events:none;z-index:5;max-width:520px;margin:0 auto}
+.hud h3{font-size:20px}.hud p{margin:0;font-size:15px;color:var(--mute)}
+.bar{height:10px;border-radius:6px;background:#ffffff22;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .1s}
+.moon{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f3efe2,#9e978a);z-index:2;box-shadow:0 0 40px #f3efe233}
+.ring{position:absolute;border-radius:50%;border:3px dashed var(--teal);z-index:1}
+.ring.hot{border-style:solid;background:#5fe0d426}
+.sprite{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
+.sprite svg{width:100%;height:100%;display:block}
+.bub{position:absolute;z-index:6;font-size:14px;background:var(--panel);border:1px solid var(--line);padding:5px 10px;border-radius:12px;white-space:nowrap;transform:translate(-50%,-100%);pointer-events:none}
+.stash{position:absolute;z-index:1;width:18px;height:18px}
+.tray{position:absolute;left:50%;top:50%;width:min(92vw,440px);height:300px;transform:translate(-50%,-40%)}
+.sbox{position:absolute;bottom:0;width:30%;aspect-ratio:1;transition:left .5s ease,transform .25s ease;display:grid;place-items:center;border-radius:16px}
+.sbox svg{width:100%;height:100%}
+.sbox.pick{cursor:pointer}.sbox.pick:hover{transform:translateY(-4px)}
+.sbox.lift{transform:translateY(-34%)}
+.junk{position:absolute;bottom:4%;width:30%;text-align:center;font-size:14px;color:var(--gold);transition:left .5s}
+.scat{position:absolute;width:24%;aspect-ratio:1;transition:left .5s ease,bottom .45s ease,opacity .2s;z-index:3}
+.ears{position:absolute;width:14%;height:10%;z-index:4;transition:left .35s ease,bottom .35s ease;opacity:0}
+</style>
+<div class="veil" id="dlg" hidden><div class="sheet" id="dlgSheet" role="button" tabindex="0" aria-label="Next line"><div class="who" id="dlgWho"></div><div class="line" id="dlgLine"></div><div class="tapnext">Tap to continue</div></div></div>
+<div class="veil modal" id="modal" hidden><div class="sheet" id="modalSheet"></div></div>
+
+</div>
+<script>
+{
+// ---------- data ----------
+const ICON = {
+string:'<circle cx="16" cy="17" r="10" fill="#e8402a"/><path d="M8 13c6 2 12 2 16-2M7 19c7 1 13 0 18-4M10 25c4-4 10-7 15-7" stroke="#ff9a7a" stroke-width="1.6" fill="none"/><path d="M24 24c3 2 4 4 3 6" stroke="#e8402a" stroke-width="2" fill="none"/>',
+bell:'<path d="M16 5c-5 0-8 4-8 9v6l-3 4h22l-3-4v-6c0-5-3-9-8-9z" fill="#ffd25a"/><circle cx="16" cy="26" r="3" fill="#e0a020"/><rect x="14.5" y="2" width="3" height="4" rx="1" fill="#e0a020"/>',
+camera:'<rect x="3" y="9" width="26" height="18" rx="3" fill="#8b95a1"/><rect x="10" y="5" width="9" height="5" rx="1.5" fill="#5d6670"/><circle cx="16" cy="18" r="6" fill="#20262e"/><circle cx="16" cy="18" r="3.5" fill="#3fd0c9"/>',
+tuna:'<path d="M3 16c5-7 15-8 21-2l5-5v14l-5-5c-6 6-16 5-21-2z" fill="#7f9bb3"/><circle cx="9" cy="15" r="1.6" fill="#1b1b22"/><path d="M14 12c2 2 2 6 0 8" stroke="#5c7890" stroke-width="1.5" fill="none"/>',
+battery:'<rect x="5" y="9" width="21" height="14" rx="2.5" fill="#2c3238"/><rect x="26" y="13" width="3" height="6" rx="1" fill="#2c3238"/><rect x="8" y="12" width="12" height="8" rx="1" fill="#7ee07a"/>',
+deadphone:'<rect x="9" y="3" width="14" height="26" rx="3" fill="#2c3238"/><rect x="11" y="6" width="10" height="18" rx="1" fill="#14161a"/><path d="M13 9l4 5-3 3 4 5" stroke="#8b95a1" stroke-width="1.3" fill="none"/>',
+balloons:'<ellipse cx="11" cy="11" rx="6" ry="7.5" fill="#e8402a"/><ellipse cx="21" cy="12" rx="6" ry="7.5" fill="#3fd0c9"/><path d="M11 19c1 4 3 6 5 10M21 20c-1 4-3 6-5 9" stroke="#c4b3a3" stroke-width="1.2" fill="none"/>',
+box:'<polygon points="4,11 9,7 28,7 23,11" fill="#7a4e26"/><rect x="4" y="11" width="19" height="17" fill="#c98a4b"/><polygon points="23,11 28,7 28,24 23,28" fill="#9a6533"/><rect x="12" y="11" width="4" height="17" fill="#e7c48f" opacity=".8"/>',
+feather:'<path d="M25 4C14 6 7 14 6 26c8-2 17-9 19-22z" fill="#f2efe8"/><path d="M6 28L22 8" stroke="#b9b2a5" stroke-width="1.4"/>',
+mirror:'<ellipse cx="16" cy="14" rx="9" ry="11" fill="#c9a55c"/><ellipse cx="16" cy="14" rx="7" ry="9" fill="#cfe9ef"/><path d="M12 9l5-2M12 13l7-3" stroke="#fff" stroke-width="1.4" opacity=".8"/><rect x="14.5" y="24" width="3" height="6" rx="1" fill="#c9a55c"/>',
+wheels:'<circle cx="16" cy="16" r="12" fill="#2c3238"/><circle cx="16" cy="16" r="6" fill="#8b95a1"/><circle cx="16" cy="16" r="2" fill="#2c3238"/>',
+blanket:'<path d="M5 8l9-3 13 4-2 17-10 3-8-6z" fill="#d6dde3"/><path d="M8 12l7 3 8-3M9 19l6 2 7-2" stroke="#9fb0bc" stroke-width="1.3" fill="none"/><path d="M24 4l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="#ffd25a"/>',
+tripwire:'<path d="M2 24h28" stroke="#e8402a" stroke-width="2"/><path d="M16 6c-4 0-6 3-6 7v4l-2 3h16l-2-3v-4c0-4-2-7-6-7z" fill="#ffd25a"/><circle cx="16" cy="22" r="2" fill="#e0a020"/>',
+detector:'<path d="M5 20a11 11 0 0 1 18-12" stroke="#c4b3a3" stroke-width="3" fill="none"/><path d="M5 20l13-6" stroke="#8b95a1" stroke-width="2"/><circle cx="18" cy="14" r="2.5" fill="#3fd0c9"/><path d="M22 4a8 8 0 0 1 6 6M22 8a4 4 0 0 1 3 3" stroke="#3fd0c9" stroke-width="1.6" fill="none"/><rect x="9" y="20" width="10" height="8" rx="2" fill="#5d6670"/>',
+phone:'<rect x="9" y="3" width="14" height="26" rx="3" fill="#2c3238"/><rect x="11" y="6" width="10" height="18" rx="1" fill="#3fd0c9"/><circle cx="16" cy="26.5" r="1.2" fill="#8b95a1"/>',
+monitor:'<rect x="3" y="5" width="26" height="17" rx="2" fill="#2c3238"/><rect x="5" y="7" width="22" height="13" fill="#1e3a44"/><path d="M12 18v-5l2 2h4l2-2v5z" fill="#5fe0d4"/><rect x="12" y="23" width="8" height="2" fill="#5d6670"/><rect x="9" y="25" width="14" height="2" rx="1" fill="#5d6670"/>',
+skycam:'<ellipse cx="16" cy="9" rx="6" ry="7" fill="#e8402a"/><path d="M16 16v4" stroke="#c4b3a3" stroke-width="1.2"/><rect x="9" y="20" width="14" height="9" rx="2" fill="#8b95a1"/><circle cx="16" cy="24.5" r="3" fill="#3fd0c9"/>',
+wand:'<path d="M6 28L20 12" stroke="#a86f38" stroke-width="2.4"/><path d="M20 12c-1 4-1 9 2 12" stroke="#c4b3a3" stroke-width="1"/><path d="M22 24c4-1 7-5 6-10-4 1-7 5-6 10z" fill="#f2efe8"/>',
+lure:'<path d="M16 2l9 10-9 10-9-10z" fill="#ff7a1a"/><path d="M16 2v20M7 12h18" stroke="#ffd2a8" stroke-width="1.2"/><path d="M16 22c-2 3 2 4 0 8" stroke="#c4b3a3" stroke-width="1.2" fill="none"/><path d="M14 26l-3-1M18 28l3-1" stroke="#f2efe8" stroke-width="2"/>',
+teaser:'<circle cx="16" cy="16" r="5" fill="#ff2a2a"/><circle cx="16" cy="16" r="9" fill="#ff2a2a" opacity=".25"/><path d="M16 2v5M16 25v5M2 16h5M25 16h5M6 6l3 3M23 23l3 3M26 6l-3 3M9 23l-3 3" stroke="#ff6a6a" stroke-width="1.6"/>',
+carrier:'<polygon points="4,12 9,8 28,8 23,12" fill="#d6dde3"/><rect x="4" y="12" width="19" height="16" fill="#c98a4b"/><polygon points="23,12 28,8 28,24 23,28" fill="#9a6533"/><path d="M9 8c0-5 14-5 14 0" stroke="#5d6670" stroke-width="2" fill="none"/>',
+baited:'<polygon points="4,12 9,8 28,8 23,12" fill="#d6dde3"/><rect x="4" y="12" width="19" height="16" fill="#c98a4b"/><polygon points="23,12 28,8 28,24 23,28" fill="#9a6533"/><path d="M7 20c3-3 7-3 10 0l3-2v5l-3-2c-3 3-7 3-10 0z" fill="#7f9bb3"/>',
+mobilebait:'<path d="M4 14c4-6 12-6 17-1l4-4v11l-4-4c-5 5-13 4-17-2z" fill="#7f9bb3"/><rect x="5" y="20" width="20" height="3" rx="1" fill="#8b95a1"/><circle cx="9" cy="26" r="3" fill="#2c3238"/><circle cx="21" cy="26" r="3" fill="#2c3238"/>',
+cart:'<polygon points="4,10 9,6 28,6 23,10" fill="#7a4e26"/><rect x="4" y="10" width="19" height="12" fill="#c98a4b"/><polygon points="23,10 28,6 28,18 23,22" fill="#9a6533"/><circle cx="9" cy="25" r="3.5" fill="#2c3238"/><circle cx="21" cy="25" r="3.5" fill="#2c3238"/>',
+taxi:'<rect x="4" y="9" width="22" height="14" rx="2" fill="#ffd23a"/><rect x="13" y="5" width="6" height="4" rx="1" fill="#1c2329"/><rect x="7" y="12" width="7" height="5" fill="#1e3a44"/><rect x="16" y="12" width="7" height="5" fill="#1e3a44"/><circle cx="9" cy="25" r="3" fill="#2c3238"/><circle cx="21" cy="25" r="3" fill="#2c3238"/>'
+};
+const svg = id => '<svg viewBox="0 0 32 32" aria-hidden="true">' + (ICON[id]||'') + '</svg>';
+
+const OBJ = {
+string:{n:'String'}, bell:{n:'Bell'}, camera:{n:'Camera'}, tuna:{n:'Tuna'}, battery:{n:'Battery'}, deadphone:{n:'Dead phone'}, balloons:{n:'Balloons'}, box:{n:'Cardboard box'},
+feather:{n:'Feather'}, mirror:{n:'Mirror'}, wheels:{n:'Wheels'}, blanket:{n:'Space blanket'},
+tripwire:{n:'Tripwire bell',inv:1,st:1,t:'Rings when something trips over it. Something smug.'},
+detector:{n:'Cat detector',inv:1,st:1,fin:1,t:'Hears him, then photographs him looking guilty.'},
+phone:{n:'Working phone',inv:1,st:1,t:'It lives. Mostly.'},
+monitor:{n:'Live monitor',inv:1,st:1,fin:1,t:'A live feed of the cat ignoring you.'},
+skycam:{n:'Sky camera',inv:1,st:1,fin:1,t:'Floats up and streams the view. He hates being looked down on.'},
+wand:{n:'Feather wand',inv:1,st:2,t:"Irresistible. He'll deny it."},
+lure:{n:'Flying lure',inv:1,st:2,fin:1,t:'Bait that drifts just out of reach.'},
+teaser:{n:'Cat teaser',inv:1,st:2,fin:1,t:'Phone light off a mirror: a red dot he must catch.'},
+carrier:{n:'Soft carrier',inv:1,st:3,t:'A box lined with his own blanket. He respects boxes.'},
+baited:{n:'Baited carrier',inv:1,st:3,fin:1,t:'Tuna inside, door behind. Classic.'},
+mobilebait:{n:'Mobile bait',inv:1,st:3,t:"Tuna that runs away. Now he's interested."},
+cart:{n:'Box car',inv:1,st:3,t:'A cardboard car. Needs a reason for him to get in.',dep:"An empty car. Why would I get in? What's in it for me?"},
+noisycam:{n:'Noisy camera',inv:1,st:1,t:'A camera that dings. Constantly. At everything.',dep:"It dings at everything, including you. How would it know it's me? Something has to trip it."},
+ballooncam:{n:'Balloon camera',inv:1,st:1,t:'Takes lovely aerial photos nobody can see.',dep:"Lovely photos up there. Which you can't see. No screen, genius."},
+flashcam:{n:'Flash camera',inv:1,st:1,t:'Very bright. Very pointless.',dep:"Flash! You blinded a moth. I'm still out here."},
+floatfeather:{n:'Floating feather',inv:1,st:2,t:'A feather tied to balloons. Tied with what, though?',dep:"It floated away. Nothing was holding it. Like my respect for you."},
+flyfish:{n:'Flying fish',inv:1,st:2,t:'Tuna, airborne. Deeply suspicious.',dep:"A fish that flies? I've read about traps like this. Make it twitch like it's alive."},
+tunabox:{n:'Tuna box',inv:1,st:3,t:'A box with tuna in it. Smells like a trap.',dep:"I'd eat the tuna and leave. It needs to feel like home, or I'm not staying."},
+taxi:{n:'Cat taxi',inv:1,st:3,fin:1,t:'He gets in for the tuna and gets driven home.'}
+};
+const INVENTIONS = Object.keys(OBJ).filter(k => OBJ[k].inv);
+const START = ['string','bell','camera','tuna','battery','deadphone','balloons','box'];
+const UNLOCK = {2:['feather','mirror'], 3:['wheels','blanket']};
+const key = (a,b) => [a,b].sort().join('+');
+const R = {};
+// [a, b, result, earliest act it works in (optional)]. Obvious ideas make decoys; the clever step makes the real thing.
+[['string','bell','tripwire'],['tripwire','camera','detector'],['noisycam','string','detector'],['bell','camera','noisycam'],
+ ['battery','deadphone','phone'],['phone','camera','monitor'],['battery','camera','flashcam'],
+ ['camera','balloons','ballooncam'],['ballooncam','phone','skycam'],['phone','balloons','skycam'],['monitor','balloons','skycam'],
+ ['feather','string','wand'],['wand','balloons','lure'],['feather','balloons','floatfeather',2],['floatfeather','string','lure'],
+ ['tuna','balloons','flyfish',2],['flyfish','string','lure'],['flyfish','feather','lure'],
+ ['mirror','phone','teaser'],['mirror','monitor','teaser'],
+ ['box','blanket','carrier',3],['carrier','tuna','baited'],['tuna','box','tunabox',3],['tunabox','blanket','baited'],
+ ['wheels','tuna','mobilebait'],['wheels','box','cart',3],['cart','mobilebait','taxi'],['mobilebait','box','taxi'],['mobilebait','carrier','taxi'],['cart','blanket','carrier']
+].forEach(([a,b,o,m]) => R[key(a,b)] = {o, m: m||1});
+
+const NEAR = {};
+[['string','camera','detector',"A camera on a string. Close to clever. It's missing a noise."],
+ ['deadphone','camera','monitor',"That phone could be useful. If it were alive."],
+ ['mirror','battery','teaser',"A mirror needs a light to bounce. Batteries don't glow."],
+ ['mirror','camera','teaser',"A flash off a mirror. Close. You need a light that stays on."],
+ ['string','tuna','lure',"Tuna on a string. Insulting. If it floated, though..."],
+ ['wheels','blanket','taxi',"A blanket on wheels. Cozy. Where's the box? Where's the tuna?"]].forEach(([a,b,t,l]) => NEAR[key(a,b)] = [t,l]);
+
+const QUIP = {};
+[['tuna','tuna',"That's just more tuna. I respect it."],['string','mirror',"You've invented a very sad necklace."],
+ ['bell','bell',"Now it's a duet. Still not catching me."],
+ ['battery','tuna',"Electric tuna. Absolutely not."],['deadphone','tuna',"That phone has been through enough."],
+ ['box','box',"A bigger box. Flattering, but I already have one."],['balloons','box',"Cute. Mine has rockets."],['bell','tuna',"Dinner bell. I'm not a dog."],['feather','tuna',"A tuna with a hat. Fashion."],
+ ['battery','bell',"Now it rings forever. Who is this for?"],['feather','feather',"Congratulations, you've built half a bird."],
+ ['mirror','mirror',"An infinite hallway of your mistakes."],['wheels','wheels',"A cart with no cart."],
+ ['balloons','balloons',"Party's over. You still haven't found me."],
+ ['blanket','blanket',"That's my cape. Both of them. Give them back."],['deadphone','deadphone',"Two dead phones. A tiny graveyard."]].forEach(([a,b,l]) => QUIP[key(a,b)] = l);
+const POOL = ["Interesting. Wrong, but interesting.","That's not an invention, that's a pile.","Bold. Incorrect, but bold.",
+"Do it again. I wasn't watching.","Somewhere a physicist just sighed.","I've seen better engineering in a litter box.",
+"That combination exists in no universe. I checked. All of them.","You were both right and wrong until I looked. I looked. Wrong.",
+"Keep going. I brought snacks.","I'd tell you how close that was, but where's the fun in that?",
+"Scientists everywhere are confused. Mostly by you.","Fascinating. Try again."];
+
+const HINTS = {
+1:["You'll never find me. Unless you could hear me coming. Which you can't.",
+   "Bells are so annoying when something trips over them. Not that I'd ever trip.",
+   "A bell only means something if I trip over it. And pictures only matter if you can see them. Not that I'm helping."],
+2:["I'm far too sophisticated to chase things. Mostly.",
+   "I dropped my feather back there. Please don't do anything silly with it.",
+   "Things on strings twitch like they're alive. Irresistible. And small dots of light? Don't. Don't do that."],
+3:["Nothing can hold me. Except boxes. But not just any box.",
+   "I left my blanket back there. It was cold in space. And I didn't need those wheels anyway.",
+   "I only get into boxes that smell like home. Like my blanket. Or I chase tuna that runs. Hypothetically."]
+};
+const MISSION = {
+1:['Act 1 · Locate the cat','Build something that can find him, then deploy it.'],
+2:['Act 2 · Lure him out','Build a lure, deploy it, then lead him into the open.'],
+3:['Act 3 · Capture him','Build something to carry him home. He will not make it easy.']
+};
+
+// ---------- state ----------
+const fresh = () => ({v:1,name:'',phase:'title',stage:1,found:[],how:{},order:START.slice(),slots:[null,null],used:[],spec:[],pr:{},muted:false,cleared:[]});
+let S = fresh();
+const SK = 'sbox-v1';
+function save(){ try{ localStorage.setItem(SK, JSON.stringify(S)); }catch(e){} }
+function loadLocal(){ try{ const d = JSON.parse(localStorage.getItem(SK)||'null'); if(d && d.v===1) return d; }catch(e){} return null; }
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nm = id => (id==='tuna' && S.pr.rename) ? 'Definitely Not Tuna' : OBJ[id].n;
+let lastProgress = Date.now(), lastTap = Date.now(), hintLevel = 0, busy = false;
+
+// ---------- audio ----------
+let AC = null;
+function ac(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ AC = null; } } if(AC && AC.state==='suspended'){ AC.resume().catch(()=>{}); } return AC; }
+function tone(f, t, d, type, vol){ const c = ac(); if(!c || S.muted) return; const o = c.createOscillator(), g = c.createGain(); o.type = type||'triangle'; o.frequency.setValueAtTime(f, c.currentTime+t); g.gain.setValueAtTime(0.0001, c.currentTime+t); g.gain.exponentialRampToValueAtTime(vol||0.12, c.currentTime+t+0.015); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime+t+d); o.connect(g).connect(c.destination); o.start(c.currentTime+t); o.stop(c.currentTime+t+d+0.05); }
+function noise(t, d, vol, hp){ const c = ac(); if(!c || S.muted) return; const b = c.createBuffer(1, Math.max(1, c.sampleRate*d), c.sampleRate), ch = b.getChannelData(0); for(let i=0;i<ch.length;i++) ch[i] = (Math.random()*2-1)*(1-i/ch.length); const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); f.type='highpass'; f.frequency.value = hp||800; g.gain.value = vol||0.1; s.buffer = b; s.connect(f).connect(g).connect(c.destination); s.start(c.currentTime+t); }
+function sfx(k){
+ if(k==='tap') tone(700,0,.05,'triangle',.05);
+ if(k==='found') [523,659,784,1047].forEach((f,i)=>tone(f,i*.08,.25,'triangle',.11));
+ if(k==='fail'){ tone(220,0,.12,'square',.04); tone(165,.1,.2,'square',.04); }
+ if(k==='near'){ tone(440,0,.1,'triangle',.08); tone(494,.1,.18,'triangle',.08); }
+ if(k==='deploy'){ const c=ac(); if(!c||S.muted) return; const o=c.createOscillator(),g=c.createGain(); o.type='sawtooth'; o.frequency.setValueAtTime(200,c.currentTime); o.frequency.exponentialRampToValueAtTime(900,c.currentTime+.35); g.gain.setValueAtTime(.05,c.currentTime); g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.4); o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime+.45); }
+ if(k==='win') [392,523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.09,.35,'triangle',.1));
+ if(k==='static') for(let i=0;i<6;i++) noise(i*.12,.08,.06,1500);
+}
+const mf = m => 440*Math.pow(2,(m-69)/12);
+let musicOn = false;
+function western(){
+ const c = ac(); if(!c || S.muted || musicOn) return; musicOn = true;
+ const beat = 60/92, t0 = c.currentTime+0.2;
+ const A4=69,B4=71,C5=72,D5=74,E5=76,F5=77,G5=79,A5=81,G4=67,E4=64;
+ const mel = [[A4,1],[C5,.5],[D5,.5],[E5,2],[G5,.5],[E5,.5],[D5,1],[E5,2],[C5,1],[B4,.5],[A4,.5],[G4,1],[E4,1],[A4,4],
+              [E5,1],[G5,.5],[A5,.5],[G5,2],[E5,.5],[D5,.5],[C5,1],[D5,2],[E5,1],[D5,.5],[C5,.5],[B4,1],[G4,1],[A4,4]];
+ const loopLen = 32*beat;
+ for(let rep=0; rep<3; rep++){
+  let t = t0 + rep*loopLen;
+  mel.forEach(([m,b]) => { whistle(mf(m), t, b*beat*0.92); t += b*beat; });
+  for(let i=0;i<32;i++){ const bt = t0+rep*loopLen+i*beat; const root = [45,45,40,40,43,43,45,45][Math.floor(i/4)%8]; pluck(mf(root), bt, i%2===0?.16:.09); noise(bt, .05, .05, 2500); noise(bt+beat*.5, .04, .035, 3500); }
+ }
+}
+function whistle(f, t, d){ const c = ac(); if(!c) return; const o = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(); o.type='sine'; o.frequency.setValueAtTime(f*0.97, t); o.frequency.linearRampToValueAtTime(f, t+0.06); l.frequency.value = 5.5; lg.gain.value = f*0.008; l.connect(lg).connect(o.frequency); g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(0.13,t+0.05); g.gain.setValueAtTime(0.11,t+Math.max(0.06,d-0.08)); g.gain.linearRampToValueAtTime(0.0001,t+d); o.connect(g).connect(c.destination); o.start(t); l.start(t); o.stop(t+d+0.05); l.stop(t+d+0.05); }
+function pluck(f, t, v){ const c = ac(); if(!c) return; const o = c.createOscillator(), g = c.createGain(); o.type='triangle'; o.frequency.value = f; g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.45); o.connect(g).connect(c.destination); o.start(t); o.stop(t+0.5); }
+
+// ---------- speech & dialogue ----------
+const POKES = ["Don't touch the box.","Hands off. I'm driving.","Poke me again and I'm renaming something else.","I bite. Lovingly.","Rude.","Personal space. I have a whole universe of it."];
+let pokeN = 0;
+function hop(){ const p = $('pilot'); if(!p) return; p.classList.remove('hop'); void p.offsetWidth; p.classList.add('hop'); }
+function wander(){
+ const p = $('pilot'), a = $('art'); if(!p || !a || $('s-game').hidden) return;
+ const w = a.clientWidth - 120, h = a.clientHeight - 92, x = Math.random()*w, y = Math.max(0, 4 + Math.random()*(h-8));
+ const cur = p._x || 0; p.classList.toggle('left', x < cur); p._x = x;
+ p.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+}
+function say(text, who){ hop(); const el = $('say'); $('sayWho').textContent = who||'Cat'; $('sayTxt').textContent = text; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+let dq = [], ddone = null;
+const WHO = {CAT:['Cat','cat'], SYS:['System','sys'], MC:['Mission control','mc']};
+function dialogue(lines, done){ dq = lines.slice(); ddone = done; $('dlg').hidden = false; nextLine(); }
+function nextLine(){
+ if(!dq.length){ $('dlg').hidden = true; const d = ddone; ddone = null; if(d) d(); return; }
+ const [w, txt] = dq.shift(); const [label, cls] = WHO[w];
+ $('dlgWho').textContent = label; $('dlgWho').className = 'who ' + cls;
+ $('dlgLine').textContent = txt.replace('{name}', S.name || 'Observer');
+ if(w==='SYS') tone(880,0,.06,'square',.03); else sfx('tap');
+}
+
+// ---------- modal ----------
+function modal(html){ $('modalSheet').innerHTML = html; $('modal').hidden = false; }
+function closeModal(){ $('modal').hidden = true; $('modalSheet').innerHTML = ''; }
+
+// ---------- render ----------
+function available(){ return S.order.filter(id => START.includes(id) || S.found.includes(id) || (UNLOCK[2].includes(id) && S.stage>=2) || (UNLOCK[3].includes(id) && S.stage>=3)); }
+function renderInv(newId){
+ const list = available();
+ $('inv').innerHTML = list.map(id => '<button type="button" class="it'+(OBJ[id].inv?' made':'')+(id===newId?' new':'')+'" data-id="'+id+'">'+svg(id)+'<span>'+esc(nm(id))+'</span></button>').join('');
+ $('invCount').textContent = S.found.length + ' of ' + INVENTIONS.length + ' inventions';
+}
+function renderSlots(){
+ [0,1].forEach(i => { const id = S.slots[i], el = $('slot'+i);
+  if(id){ el.className = 'slot full'; el.innerHTML = svg(id) + '<span>'+esc(nm(id))+'</span>'; el.setAttribute('aria-label', 'Remove ' + nm(id)); }
+  else { el.className = 'slot'; el.textContent = i ? 'Tap another' : 'Tap an item'; el.removeAttribute('aria-label'); } });
+ const n = S.slots.filter(Boolean).length;
+ $('combine').disabled = n !== 2; $('deploy').disabled = n !== 1;
+}
+const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.6 1.7 7.3L12 17.8 5.6 21.5l1.7-7.3L2 9.6 9 9z" fill="#3a2d40"/></svg>';
+function renderProg(){ $('prog').innerHTML = ['Locate','Lure','Capture'].map((l,i) => '<span class="'+(S.cleared.includes(i+1)?'done':'')+'" id="pg'+(i+1)+'">'+STAR+l+'</span>').join(''); }
+function renderMission(){ $('mTitle').textContent = MISSION[S.stage][0]; $('mSub').textContent = MISSION[S.stage][1]; }
+function renderAll(newId){ renderInv(newId); renderSlots(); renderProg(); renderMission(); save(); }
+function showGame(){ $('s-title').hidden = true; $('s-game').hidden = false; renderAll(); if(!matchMedia('(prefers-reduced-motion: reduce)').matches){ wander(); clearInterval(window._wv); window._wv = setInterval(wander, 3000); } }
+
+// ---------- actions ----------
+function tapItem(id){
+ lastTap = Date.now(); sfx('tap');
+ if(!S.slots[0]) S.slots[0] = id; else if(!S.slots[1]) S.slots[1] = id; else { S.slots[0] = S.slots[1]; S.slots[1] = id; }
+ renderSlots(); save();
+}
+function pickPool(){
+ let left = POOL.filter(q => !S.used.includes(q)); if(!left.length){ S.used = []; left = POOL.slice(); }
+ const q = left[Math.floor(Math.random()*left.length)]; S.used.push(q); return q;
+}
+function combine(){
+ const [a,b] = S.slots; if(!a || !b) return; lastTap = Date.now();
+ const k = key(a,b), rec = R[k], out = rec && rec.o;
+ S.slots = [null,null];
+ if(rec && rec.m > S.stage && !S.found.includes(out)){ sfx('near'); say("Ooh, good thinking. Too early, though. Hold that thought."); renderSlots(); save(); return; }
+ if(out){
+  if(S.found.includes(out)){ sfx('fail'); say("You already made that. I remember. I remember everything."); renderSlots(); save(); return; }
+  discover(out, a, b); return;
+ }
+ const near = NEAR[k];
+ if(near && OBJ[near[0]].st === S.stage && !S.found.includes(near[0])){ sfx('near'); say(near[1]); renderSlots(); save(); return; }
+ sfx('fail');
+ if(QUIP[k] && !S.spec.includes(k)){ S.spec.push(k); say(QUIP[k]); }
+ else say(pickPool());
+ renderSlots(); save();
+}
+function discover(id, a, b){
+ S.found.push(id); S.how[id] = [a,b]; if(!S.order.includes(id)) S.order.push(id);
+ lastProgress = Date.now(); hintLevel = 0; sfx('found');
+ const o = OBJ[id];
+ modal('<p>New invention</p><div class="found">'+svg(id)+'<div><h3>'+esc(o.n)+'</h3><p>'+esc(nm(a))+' + '+esc(nm(b))+'</p></div></div><p>'+esc(o.t)+'</p>'+(o.fin && o.st===S.stage?'<p style="color:var(--gold)">This one looks deployable.</p>':'')+'<button class="btn" type="button" id="okFound">Nice</button>');
+ $('okFound').onclick = () => { closeModal(); afterDiscover(id); };
+ renderAll(id);
+}
+function afterDiscover(id){
+ const n = S.found.length;
+ if(n===1) say("Oh good, you can combine things. Gold star. Not one of mine.");
+ else if(n===3 && !S.pr.rename){ S.pr.rename = 1; say("I renamed something in your supplies. Good luck. It still works, probably."); renderInv(); }
+ else if(n===6 && !S.pr.photo){ S.pr.photo = S.found[0]; say("I drew on your journal. You're welcome. It's a self-portrait."); }
+ else if(n===INVENTIONS.length) say("You found everything. Do you need a hobby? Wait. This is your hobby.");
+ else if(OBJ[id].fin && OBJ[id].st===S.stage) say("Don't you dare deploy that.");
+ else say(["Hm. That's... a thing.","Cute. Useless, but cute.","I've seen worse. From you, mostly.","Is that supposed to scare me?"][n%4]);
+ save();
+}
+function deploy(){
+ const id = S.slots[0] || S.slots[1]; if(!id || (S.slots[0] && S.slots[1])) return; lastTap = Date.now();
+ const o = OBJ[id];
+ if(!o.inv){ sfx('fail'); say("You're deploying a " + nm(id).toLowerCase() + ". Raw. Unmodified. Bold."); return; }
+ if(!o.fin){ sfx('fail'); say(o.dep || "Half an idea. Finish it."); return; }
+ if(o.st > S.stage){ sfx('fail'); say("Wrong tool. That's for later. Planning ahead? Adorable."); return; }
+ if(o.st < S.stage){ sfx('fail'); say("Already fell for that one. I adapt."); return; }
+ S.slots = [null,null]; renderSlots(); sfx('deploy'); puzzle(S.stage, id);
+}
+
+// ---------- puzzles ----------
+function catHead(v){
+ const earL = v==='mirror' ? '<path d="M24 40 Q26 22 40 22 L44 34 Z" fill="#555866"/>' : '<path d="M22 44 L22 14 L44 34 Z" fill="#5f6372"/><path d="M27 38 L27 22 L38 32 Z" fill="#e8a7a0"/>';
+ const earR = v==='real' ? '<path d="M56 34 Q72 22 82 30 L84 46 Q74 40 66 44 Z" fill="#555866"/>' : '<path d="M78 44 L78 14 L56 34 Z" fill="#5f6372"/><path d="M73 38 L73 22 L62 32 Z" fill="#e8a7a0"/>';
+ return '<svg viewBox="0 0 100 100"><rect width="100" height="100" rx="12" fill="#1b1424"/>'+earL+earR+'<ellipse cx="50" cy="58" rx="32" ry="27" fill="#5a5e6d"/><path d="M33 56 Q40 50 47 56 Q40 60 33 56Z M53 56 Q60 50 67 56 Q60 60 53 56Z" fill="#ffd25a"/><path d="M32 53 L48 54 M52 54 L68 52" stroke="#2b2d36" stroke-width="2.5"/><ellipse cx="40" cy="56.5" rx="1.6" ry="3" fill="#15100c"/><ellipse cx="60" cy="56.5" rx="1.6" ry="3" fill="#15100c"/><path d="M47 65 L53 65 L50 69Z" fill="#e8a7a0"/><path d="M42 73 Q47 77 50 72 Q55 78 61 70" stroke="#2b2d36" stroke-width="2" fill="none"/><path d="M30 84 Q50 94 70 84" stroke="#e8402a" stroke-width="7" fill="none"/></svg>';
+}
+const shuffle = a => { const b = a.slice(); for(let i=b.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [b[i],b[j]] = [b[j],b[i]]; } return b; };
+function puzzle(st, id){
+ let intro, q, opts, cats = false;
+ if(st===1){
+  intro = {detector:"DING. DING. DING. Your detector caught three cats on camera.", monitor:"The live feed shows three cats on three different moons.", skycam:"From up high, your camera spots three cats."}[id];
+  q = "Only one is him. The other two are quantum duplicates. Tap the real one.";
+  cats = true;
+  opts = shuffle([['real',1],['up',0],['mirror',0]]).map(([v,ok]) => [catHead(v), ok, v==='up' ? "That's a duplicate. Same smirk, zero personality." : "Nope. Mirror-me. Look closer at the ears."]);
+ } else if(st===2){ chase(id); return; }
+ else { shell(id); return; }
+ modal('<p>Deployed: '+esc(OBJ[id].n)+'</p><h3>'+esc(intro)+'</h3><p>'+esc(q)+'</p><div class="choices'+(cats?' cats':'')+'">'+opts.map((o,i) => '<button type="button" class="choice" data-i="'+i+'"'+(cats?' aria-label="Cat '+(i+1)+'"':'')+'>'+(cats?o[0]:esc(o[0]))+'</button>').join('')+'</div><p class="retort" id="retort" aria-live="polite"></p>');
+ $('modalSheet').querySelectorAll('.choice').forEach(b => b.onclick = () => {
+  const o = opts[+b.dataset.i];
+  if(o[1]){ closeModal(); sfx('win'); clearStage(st); }
+  else { sfx('fail'); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); $('retort').textContent = 'Cat: ' + o[2]; }
+ });
+}
+
+// ---------- act 2: the chase ----------
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function bubble(host, x, y, text){ const b = document.createElement('div'); b.className = 'bub'; b.textContent = text; b.style.left = x+'px'; b.style.top = y+'px'; host.appendChild(b); setTimeout(() => b.remove(), 1600); }
+function chase(id){
+ dialogue([['MC',"He's hiding behind the moon with his stolen stars."],['MC',"Drag your " + (id==='lure'?'lure':'red dot') + " close to the moon to tempt him out. Then lead him into the circle and keep him there."],['CAT',"I'm not going to chase it. I'm a sophisticated being."]], () => {
+  const W = innerWidth, H = innerHeight, mr = Math.min(W,H)*0.12, mx = W*0.74, my = H*0.36, rr = Math.max(62, Math.min(W,H)*0.15), rx = W*0.27, ry = H*0.78;
+  const A = document.createElement('div'); A.id = 'arena';
+  let stars = ''; for(let i=0;i<5;i++){ const a = i*1.2+0.3; stars += '<svg class="stash" viewBox="0 0 24 24" style="left:'+(mx+Math.cos(a)*mr*0.9-9)+'px;top:'+(my+Math.sin(a)*mr*0.9-9)+'px"><path d="M12 2l3 7 7 .6-5.3 4.6 1.7 7.3L12 17.8 5.6 21.5l1.7-7.3L2 9.6 9 9z" fill="#ffd25a"/></svg>'; }
+  A.innerHTML = '<div class="hud"><h3>Lure him out</h3><p id="cHelp">Drag toward the moon. He is hiding behind it.</p><div class="bar"><i id="cBar"></i></div></div>'+stars+
+   '<div class="ring" id="cRing" style="left:'+(rx-rr)+'px;top:'+(ry-rr)+'px;width:'+(2*rr)+'px;height:'+(2*rr)+'px"></div>'+
+   '<div class="sprite" id="cCat" style="width:72px;height:72px;z-index:1">'+catHead('real')+'</div>'+
+   '<div class="moon" style="left:'+(mx-mr)+'px;top:'+(my-mr)+'px;width:'+(2*mr)+'px;height:'+(2*mr)+'px"></div>'+
+   '<div class="sprite" id="cLure" style="width:54px;height:54px;z-index:4">'+svg(id)+'</div>';
+  document.body.appendChild(A);
+  const cat = {x:mx+mr*0.55, y:my-mr*0.35}, lure = {x:W*0.45, y:H*0.62}, catEl = $('cCat'), lureEl = $('cLure');
+  let out = false, held = 0, paused = 0, distract = 0, dpt = null, nextD = 6, last = performance.now(), lp = {x:lure.x,y:lure.y,t:last}, raf, done = false;
+  const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+  function setLure(e){ const t = performance.now(), x = e.clientX, y = e.clientY, sp = Math.hypot(x-lp.x, y-lp.y)/Math.max(1,(t-lp.t))*1000; lure.x = x; lure.y = y;
+   if(out && sp > 2600 && paused <= 0){ paused = 0.9; bubble(A, cat.x, cat.y-40, "Whoa. Too eager. Suspicious."); }
+   lp = {x,y,t}; }
+  let down = false;
+  A.addEventListener('pointerdown', e => { down = true; setLure(e); });
+  A.addEventListener('pointermove', e => { if(down || e.pointerType==='mouse') setLure(e); });
+  addEventListener('pointerup', () => down = false);
+  function frame(now){
+   const dt = Math.min(0.05, (now-last)/1000); last = now;
+   if(!out){ if(dist(lure,{x:mx,y:my}) < mr+110){ out = true; catEl.style.zIndex = 3; sfx('near'); bubble(A, cat.x, cat.y-40, "Ooh. What's that?"); $('cHelp').textContent = 'Lead him into the circle and keep him there.'; } }
+   else {
+    if(paused > 0) paused -= dt;
+    else {
+     nextD -= dt;
+     if(nextD <= 0 && distract <= 0){ distract = 1.1; dpt = {x:40+Math.random()*(W-80), y:120+Math.random()*(H-200)}; nextD = 5+Math.random()*3; bubble(A, cat.x, cat.y-40, ['Shiny!','Was that a moth?','Hold on. A star.'][Math.floor(Math.random()*3)]); }
+     const tg = distract > 0 ? dpt : lure; if(distract > 0) distract -= dt;
+     const d = dist(cat,tg), v = 190;
+     if(d > 6){ cat.x += (tg.x-cat.x)/d*Math.min(d, v*dt); cat.y += (tg.y-cat.y)/d*Math.min(d, v*dt); }
+    }
+    const inside = dist(cat,{x:rx,y:ry}) < rr-14;
+    held = inside ? held + dt : Math.max(0, held - dt*0.6);
+    $('cRing').classList.toggle('hot', inside); $('cBar').style.width = Math.min(100, held/2.5*100) + '%';
+    if(held >= 2.5 && !done){ done = true; cancelAnimationFrame(raf); bubble(A, cat.x, cat.y-40, "I was going this way anyway."); sfx('win'); setTimeout(() => { A.remove(); clearStage(2); }, 1300); return; }
+   }
+   catEl.style.transform = 'translate('+(cat.x-36)+'px,'+(cat.y-36)+'px)';
+   lureEl.style.transform = 'translate('+(lure.x-27)+'px,'+(lure.y-27)+'px)';
+   raf = requestAnimationFrame(frame);
+  }
+  raf = requestAnimationFrame(frame);
+ });
+}
+
+// ---------- act 3: which box? ----------
+function shell(id){
+ dialogue([['CAT',"Oh, you built a " + OBJ[id].n.toLowerCase() + ". Adorable. But first you have to find me."],['MC',"He's hiding in one of three boxes. Keep your eye on the right one, then tap it."],['CAT',"Three boxes. Infinite possibilities. Good luck."]], () => {
+  const G = document.createElement('div'); G.id = 'shellg';
+  G.innerHTML = '<div class="hud"><h3 id="sRound">Round 1 of 3</h3><p id="sHelp">Watch closely.</p></div><div class="tray" id="tray"></div>';
+  document.body.appendChild(G);
+  const tray = $('tray'), L = p => (3 + p*33.5) + '%', CL = p => (6 + p*33.5) + '%';
+  const boxes = [0,1,2].map(i => { const b = document.createElement('button'); b.type = 'button'; b.className = 'sbox'; b.setAttribute('aria-label','Box'); b.innerHTML = svg('box'); b.dataset.pos = i; b.style.left = L(i); tray.appendChild(b); return b; });
+  const junk = document.createElement('div'); junk.className = 'junk'; tray.appendChild(junk);
+  const cEl = document.createElement('div'); cEl.className = 'scat'; cEl.innerHTML = catHead('real'); tray.appendChild(cEl);
+  const ears = document.createElement('div'); ears.className = 'ears'; ears.innerHTML = '<svg viewBox="0 0 40 20"><path d="M2 20 L6 0 L16 14Z M24 14 Q32 2 40 8 L38 20Z" fill="#5f6372"/></svg>'; tray.appendChild(ears);
+  const ROUNDS = [{n:4,ms:600,line:"Easy one. I'll go slow. For you."},{n:7,ms:430,line:"Faster now. Try to keep up."},{n:10,ms:320,hop:true,line:"Final round. I know a few quantum tricks."}];
+  const JUNK = ['a sandwich','one sock','his tax returns','a very confused moth','three spare buttons','a smaller box'];
+  let round = 0, catBox = 0, picking = false, fails = 0;
+  const posOf = b => +b.dataset.pos;
+  async function play(){
+   const R0 = ROUNDS[round]; let ms = R0.ms * (fails >= 2 ? 1.4 : 1);
+   $('sRound').textContent = 'Round ' + (round+1) + ' of 3'; $('sHelp').textContent = R0.line;
+   boxes.forEach(b => { b.classList.remove('lift','pick'); b.style.transition = 'left '+ms+'ms ease, transform .25s ease'; });
+   junk.textContent = '';
+   catBox = Math.floor(Math.random()*3);
+   const p = posOf(boxes[catBox]);
+   cEl.style.transition = 'none'; cEl.style.left = CL(p); cEl.style.bottom = '62%'; cEl.style.opacity = 1; await sleep(50);
+   cEl.style.transition = ''; await sleep(700); cEl.style.bottom = '10%'; await sleep(500); cEl.style.opacity = 0; await sleep(400);
+   for(let i=0;i<R0.n;i++){
+    if(R0.hop && i === Math.floor(R0.n/2)){
+     const from = posOf(boxes[catBox]), toPos = [0,1,2].filter(q => q !== from)[Math.floor(Math.random()*2)];
+     const toBox = boxes.findIndex(x => posOf(x) === toPos);
+     ears.style.transition = 'none'; ears.style.left = (11 + from*33.5)+'%'; ears.style.bottom = '30%'; ears.style.opacity = 1; await sleep(40);
+     ears.style.transition = ''; ears.style.left = (11 + posOf(boxes[toBox])*33.5)+'%'; ears.style.bottom = '48%'; await sleep(200); ears.style.bottom = '30%'; await sleep(250); ears.style.opacity = 0;
+     catBox = toBox; tone(1200,0,.08,'sine',.06); await sleep(200);
+    }
+    const a = Math.floor(Math.random()*3); let b = Math.floor(Math.random()*2); if(b >= a) b++;
+    const ba = boxes.find(x => posOf(x)===a), bb = boxes.find(x => posOf(x)===b);
+    ba.dataset.pos = b; bb.dataset.pos = a; ba.style.left = L(b); bb.style.left = L(a);
+    tone(300+i*20,0,.05,'triangle',.04); await sleep(ms+40);
+   }
+   picking = true; boxes.forEach(b => b.classList.add('pick')); $('sHelp').textContent = 'Which box is he in?';
+  }
+  boxes.forEach((b, i) => b.addEventListener('click', async () => {
+   if(!picking) return; picking = false; boxes.forEach(x => x.classList.remove('pick'));
+   b.classList.add('lift'); const p = posOf(b);
+   if(i === catBox){
+    cEl.style.transition = 'none'; cEl.style.left = CL(p); cEl.style.bottom = '8%'; cEl.style.opacity = 1; sfx('win');
+    $('sHelp').textContent = ['Lucky.','Okay. That was decent.','Fine. FINE.'][round];
+    fails = 0; round++; await sleep(1500);
+    if(round >= ROUNDS.length){ G.remove(); clearStage(3); return; }
+    play();
+   } else {
+    junk.style.left = L(p); junk.textContent = JUNK[Math.floor(Math.random()*JUNK.length)];
+    sfx('fail'); fails++; $('sHelp').textContent = 'Wrong box. That one has ' + junk.textContent + '. Again.';
+    await sleep(1700); play();
+   }
+  }));
+  play();
+ });
+}
+
+// ---------- stages ----------
+function clearStage(st){
+ S.cleared.push(st); renderProg(); save();
+ if(st===1){
+  dialogue([['CAT',"Okay, you found me. Finding isn't catching."],['SYS','Subject has fled. Debris detected.'],
+   ['MC',"He dropped a feather and a mirror on the way out. Now we lure him into the open."],
+   ['MC',"Last we saw, he was stashing his stolen stars somewhere dark and cold."]], () => {
+    S.stage = 2; S.order.push(...UNLOCK[2]); S.order = shuffle(S.order); hintLevel = 0; lastProgress = Date.now();
+    renderAll('feather'); say("I organized your supplies for you. You're welcome.");
+    const pg = $('pg1'); if(pg){ pg.classList.add('gone'); setTimeout(() => { pg.classList.remove('gone'); say("Relax. I put your star back."); }, 3200); }
+    save();
+  });
+ } else if(st===2){
+  dialogue([['CAT',"I wasn't lured. I was curious. That's different."],['SYS','Subject has jettisoned cargo to increase speed.'],
+   ['MC',"Spare wheels. And his space blanket cape snagged on your trap."],['MC',"Last step: bring him home. Gently. His ego is fragile."],['CAT',"My ego is the only thing in this universe that isn't."]], () => {
+    S.stage = 3; S.order.push(...UNLOCK[3]); hintLevel = 0; lastProgress = Date.now(); renderAll('wheels'); say("You'll never catch me. Probably. Possibly."); save();
+  });
+ } else {
+  dialogue([['CAT',"Fine. You win. ...This time."],['SYS','Subject contained. Observation complete.'],['SYS','Collapsing wave funct—']], ending);
+ }
+}
+
+// ---------- ending ----------
+function ending(){
+ S.phase = 'end'; save(); busy = true;
+ const g = $('s-game'), art = $('art'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const words = ['Act ? · C̷a̶p̵t̴u̸r̷e̵d̶','Act 4 · ????','Act ∞ · Dead and alive','Act 1 · Locate the cat'];
+ if(!reduce) g.classList.add('glitch');
+ sfx('static');
+ let n = 0; const iv = setInterval(() => { art.classList.toggle('flip'); $('mTitle').textContent = words[n%words.length]; $('sayTxt').textContent = ['wait','something is','w r o n g','yeehaw?'][n%4]; n++; if(n%5===0) sfx('static'); }, reduce ? 300 : 120);
+ setTimeout(() => {
+  clearInterval(iv); $('blackout').classList.add('on');
+  setTimeout(() => { g.classList.remove('glitch'); g.hidden = true; $('s-end').hidden = false; $('blackout').classList.remove('on'); western(); setTimeout(showPoster, 2200); }, 900);
+ }, reduce ? 1500 : 3400);
+}
+function showPoster(){
+ $('posterBox').innerHTML = '<div class="poster"><h2>WANTED</h2><div class="sub">DEAD AND ALIVE</div><div class="mug">'+catHead('real')+'</div><p>For unauthorized space travel, celestial theft and repeated violations of quantum mechanics.</p><button class="btn" type="button" id="claim">Claim bounty</button></div>';
+ noise(0,.25,.2,200); tone(110,0,.3,'sine',.25);
+ $('claim').onclick = finale;
+}
+function finale(){
+ S.phase = 'done'; save(); sfx('win');
+ $('posterBox').innerHTML = '<div class="finale"><h2>RED DEAD REDEMPTION</h2><div class="plus2">+ UNDEAD NIGHTMARE</div><div class="xmas">Merry Christmas, cowboy!</div><p>Your bounty is waiting under the tree.</p><button type="button" class="again" id="again">Play again</button></div>';
+ $('again').onclick = restart;
+}
+
+// ---------- menus ----------
+function journal(){
+ const rows = INVENTIONS.map(id => {
+  if(!S.found.includes(id)) return '<div class="je unk"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="4" width="24" height="24" rx="6" fill="#3a2d40"/><text x="16" y="22" font-size="16" text-anchor="middle" fill="#c4b3a3">?</text></svg><div><b>???</b><small>Not discovered yet</small></div></div>';
+  const h = S.how[id] || [];
+  return '<div class="je">'+svg(id)+'<div><b>'+esc(OBJ[id].n)+'</b><small>'+esc(h.map(nm).join(' + '))+'</small><small>'+esc(OBJ[id].t)+'</small></div>'+(S.pr.photo===id?'<span class="doodle">(=^･ω･^=) was here</span>':'')+'</div>';
+ }).join('');
+ modal('<h3>Journal</h3><p>'+S.found.length+' of '+INVENTIONS.length+' inventions</p><div class="jl">'+rows+'</div><button class="btn ghost" type="button" id="jClose">Close</button>');
+ $('jClose').onclick = closeModal;
+}
+function menu(){
+ modal('<h3>Menu</h3><div class="row2"><button class="btn ghost" type="button" id="mSound">Sound: '+(S.muted?'off':'on')+'</button><button class="btn ghost" type="button" id="mRestart">Start over</button></div><button class="btn" type="button" id="mClose">Back to the lab</button>');
+ $('mSound').onclick = () => { S.muted = !S.muted; save(); menu(); };
+ $('mRestart').onclick = () => { modal('<h3>Start over?</h3><p>All your discoveries will be lost. The cat will be thrilled.</p><div class="row2"><button class="btn ghost" type="button" id="rNo">Keep playing</button><button class="btn" type="button" id="rYes">Start over</button></div>'); $('rNo').onclick = closeModal; $('rYes').onclick = restart; };
+ $('mClose').onclick = closeModal;
+}
+function restart(){ S = fresh(); save(); location.hash = ''; closeModal(); $('s-end').hidden = true; $('s-game').hidden = true; $('s-title').hidden = false; $('posterBox').innerHTML = ''; musicOn = false; }
+
+// ---------- timers ----------
+setInterval(() => {
+ if(S.phase !== 'game' || busy || !$('dlg').hidden || !$('modal').hidden) return;
+ const el = (Date.now() - lastProgress)/1000;
+ const lvl = el > 200 ? 3 : el > 120 ? 2 : el > 60 ? 1 : 0;
+ if(lvl > hintLevel){ hintLevel = lvl; say(HINTS[S.stage][lvl-1]); }
+ if(!S.pr.idle && Date.now() - lastTap > 60000){ S.pr.idle = 1; save(); say("Are you still there? I'm getting bored of escaping."); }
+}, 1000);
+
+// ---------- events ----------
+$('nameForm').addEventListener('submit', e => {
+ e.preventDefault(); ac();
+ S.name = ($('nameIn').value.trim() || 'Observer').slice(0,20); S.phase = 'game'; save();
+ $('s-title').hidden = true;
+ dialogue([['SYS','Box opened. Observation in progress.'],['SYS','Containment breach. Subject is both inside the box and not inside the box.'],['CAT','Mostly not.'],
+  ['MC',"{name}. You were supposed to observe the cat. Not let him out."],['SYS','An unidentified spacecraft has entered restricted airspace.'],['CAT',"It's a box."],
+  ['SYS','The spacecraft is travelling at 98% of the speed of light.'],['CAT',"It's a very good box."],
+  ['MC',"He's already stolen three stars and a planet's ring. Find him first. Use whatever's lying around the lab."],['CAT',"Good luck. I've seen the lab."],
+  ['MC',"Tap two supplies, then Combine. When you've built something that can find him, put it in a slot on its own and hit Deploy."]], () => {
+   showGame(); lastProgress = Date.now(); lastTap = Date.now(); say("Go on then. Impress me.");
+  });
+});
+$('dlgSheet').addEventListener('click', nextLine);
+$('dlgSheet').addEventListener('keydown', e => { if(e.key==='Enter' || e.key===' '){ e.preventDefault(); nextLine(); } });
+$('inv').addEventListener('click', e => { const b = e.target.closest('.it'); if(b) tapItem(b.dataset.id); });
+$('slot0').onclick = () => { if(S.slots[0]){ S.slots[0] = S.slots[1]; S.slots[1] = null; renderSlots(); save(); } };
+$('slot1').onclick = () => { if(S.slots[1]){ S.slots[1] = null; renderSlots(); save(); } };
+$('combine').onclick = combine;
+$('deploy').onclick = deploy;
+$('clear').onclick = () => { S.slots = [null,null]; renderSlots(); save(); };
+$('hintBtn').onclick = () => { lastTap = Date.now(); hintLevel = Math.min(3, hintLevel+1); say(HINTS[S.stage][hintLevel-1]); };
+$('jBtn').onclick = journal;
+$('pilot').onclick = () => { lastTap = Date.now(); sfx('near'); say(POKES[pokeN++ % POKES.length]); };
+$('mBtn').onclick = menu;
+$('modal').addEventListener('click', e => { if(e.target.id === 'modal' && !$('modalSheet').querySelector('.choice, #okFound, #rYes')) closeModal(); });
+
+// ---------- boot ----------
+function start(d){
+ const got = (d && d.v===1) ? d : loadLocal();
+ if(got) S = Object.assign(fresh(), got);
+ if(S.phase === 'game'){ showGame(); say("Back already? I missed you. Not really."); }
+ else if(S.phase === 'end' || S.phase === 'done'){ $('s-title').hidden = true; $('s-end').hidden = false; S.phase==='done' ? finale() : showPoster(); }
+}
+window.claude?.hot?.snapshot?.(() => S);
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
