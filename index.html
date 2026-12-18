@@ -31,6 +31,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-o
 @keyframes wobble{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
 #s-title h1{font-size:40px;text-align:center}
 #s-title p{margin:0;text-align:center;color:var(--mute)}
+#s-title .snd{font-size:14px;color:var(--gold)}
 #s-title form{display:flex;flex-direction:column;gap:10px}
 #s-title label{font-size:14px;color:var(--mute)}
 #nameIn{min-height:50px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:16px Inter,sans-serif;padding:0 14px}
@@ -50,6 +51,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-o
 <label for="nameIn">Your name, observer</label>
 <input id="nameIn" autocomplete="off" maxlength="20" placeholder="Type your name">
 <button class="btn" type="submit">Open the box</button>
+<p class="snd">Turn your sound on. Trust me.</p>
 </form>
 </section>
 
@@ -248,7 +250,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-o
 .who{font-weight:600;font-size:14px;margin-bottom:6px}
 .who.cat{color:var(--teal)}.who.sys{color:#a99cff}.who.mc{color:var(--acc)}
 .line{font-size:19px;line-height:1.4;font-family:'Space Grotesk',Inter,sans-serif;min-height:54px}
-.tapnext{font-size:13px;color:var(--mute);margin-top:12px;text-align:right}
+.tapnext{font-size:13px;color:var(--mute);margin-top:12px;display:flex;justify-content:space-between;align-items:center}
+.skip{min-height:40px;padding:0 12px;border-radius:10px;background:var(--raise);color:var(--ink);font-size:13px}
 .modal .sheet{display:flex;flex-direction:column;gap:12px;max-height:86dvh;overflow:auto}
 .modal h3{font-size:24px}
 .modal p{margin:0;color:var(--mute)}
@@ -289,8 +292,24 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-o
 .junk{position:absolute;bottom:4%;width:30%;text-align:center;font-size:14px;color:var(--gold);transition:left .5s}
 .scat{position:absolute;width:24%;aspect-ratio:1;transition:left .5s ease,bottom .45s ease,opacity .2s;z-index:3}
 .ears{position:absolute;width:14%;height:10%;z-index:4;transition:left .35s ease,bottom .35s ease;opacity:0}
+#hunt,#talk{position:fixed;inset:0;z-index:15;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;background:radial-gradient(circle at 30% 30%,#2a2140,#0b0812 75%)}
+#hunt .field,#hunt .cats{position:absolute;inset:0}
+.rock{position:absolute;background:radial-gradient(circle at 35% 30%,#6b6475,#2c2733);box-shadow:inset -6px -8px 0 #0004}
+.hcat{position:absolute;left:0;top:0;width:60px;height:60px;transition:opacity .2s}
+.hcat.poof{animation:poof .4s forwards}
+@keyframes poof{to{opacity:0;transform:scale(1.6)}}
+.dark{position:absolute;inset:0;z-index:3;pointer-events:none}
+.obs{position:absolute;left:0;top:0;width:80px;height:80px;border-radius:50%;z-index:4;pointer-events:none;opacity:0;-webkit-mask:radial-gradient(circle,transparent 34px,#000 35px);mask:radial-gradient(circle,transparent 34px,#000 35px)}
+.glint{position:absolute;z-index:4;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#ffd25a;box-shadow:0 0 14px 6px #ffd25a88;animation:poof .5s forwards;pointer-events:none}
+#hunt .hud p{color:var(--ink)}
+#talk{display:flex;justify-content:center;overflow:auto;touch-action:auto}
+.tk{width:100%;max-width:480px;padding:18px 16px;display:flex;flex-direction:column;gap:12px;justify-content:center;min-height:100%}
+.hud2 h3{font-size:22px}.hud2 span{font-size:13px;color:var(--mute)}
+.tcat{width:130px;height:130px;align-self:center;animation:bob 2.4s ease-in-out infinite}
+.tsay{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;font-family:'Space Grotesk',Inter,sans-serif;font-size:19px;min-height:84px}
+.choice:disabled{opacity:.4;text-decoration:line-through}
 </style>
-<div class="veil" id="dlg" hidden><div class="sheet" id="dlgSheet" role="button" tabindex="0" aria-label="Next line"><div class="who" id="dlgWho"></div><div class="line" id="dlgLine"></div><div class="tapnext">Tap to continue</div></div></div>
+<div class="veil" id="dlg" hidden><div class="sheet" id="dlgSheet" role="button" tabindex="0" aria-label="Next line"><div class="who" id="dlgWho"></div><div class="line" id="dlgLine"></div><div class="tapnext"><button type="button" id="dlgSkip" class="skip">Skip</button><span>Tap to continue</span></div></div></div>
 <div class="veil modal" id="modal" hidden><div class="sheet" id="modalSheet"></div></div>
 
 </div>
@@ -324,64 +343,75 @@ mobilebait:'<path d="M4 14c4-6 12-6 17-1l4-4v11l-4-4c-5 5-13 4-17-2z" fill="#7f9
 cart:'<polygon points="4,10 9,6 28,6 23,10" fill="#7a4e26"/><rect x="4" y="10" width="19" height="12" fill="#c98a4b"/><polygon points="23,10 28,6 28,18 23,22" fill="#9a6533"/><circle cx="9" cy="25" r="3.5" fill="#2c3238"/><circle cx="21" cy="25" r="3.5" fill="#2c3238"/>',
 taxi:'<rect x="4" y="9" width="22" height="14" rx="2" fill="#ffd23a"/><rect x="13" y="5" width="6" height="4" rx="1" fill="#1c2329"/><rect x="7" y="12" width="7" height="5" fill="#1e3a44"/><rect x="16" y="12" width="7" height="5" fill="#1e3a44"/><circle cx="9" cy="25" r="3" fill="#2c3238"/><circle cx="21" cy="25" r="3" fill="#2c3238"/>'
 };
-const svg = id => '<svg viewBox="0 0 32 32" aria-hidden="true">' + (ICON[id]||'') + '</svg>';
+const svg = id => '<svg viewBox="0 0 32 32" aria-hidden="true">' + svgI(id) + '</svg>';
 
 const OBJ = {
 string:{n:'String'}, bell:{n:'Bell'}, camera:{n:'Camera'}, tuna:{n:'Tuna'}, battery:{n:'Battery'}, deadphone:{n:'Dead phone'}, balloons:{n:'Balloons'}, box:{n:'Cardboard box'},
 feather:{n:'Feather'}, mirror:{n:'Mirror'}, wheels:{n:'Wheels'}, blanket:{n:'Space blanket'},
+// act 1: find him
 tripwire:{n:'Tripwire bell',inv:1,st:1,t:'Rings when something trips over it. Something smug.'},
-detector:{n:'Cat detector',inv:1,st:1,fin:1,t:'Hears him, then photographs him looking guilty.'},
+detector:{n:'Cat detector',inv:1,st:1,fin:1,t:'Hears him trip, then photographs him looking guilty.'},
+warmtuna:{n:'Warm tuna',inv:1,st:1,t:'Battery-heated tuna. The smell is now a weapon.'},
+baitcam:{n:'Bait cam',inv:1,st:1,fin:1,t:'The smell brings him in. The camera does the rest.'},
 phone:{n:'Working phone',inv:1,st:1,t:'It lives. Mostly.'},
-monitor:{n:'Live monitor',inv:1,st:1,fin:1,t:'A live feed of the cat ignoring you.'},
-skycam:{n:'Sky camera',inv:1,st:1,fin:1,t:'Floats up and streams the view. He hates being looked down on.'},
-wand:{n:'Feather wand',inv:1,st:2,t:"Irresistible. He'll deny it."},
-lure:{n:'Flying lure',inv:1,st:2,fin:1,t:'Bait that drifts just out of reach.'},
-teaser:{n:'Cat teaser',inv:1,st:2,fin:1,t:'Phone light off a mirror: a red dot he must catch.'},
-carrier:{n:'Soft carrier',inv:1,st:3,t:'A box lined with his own blanket. He respects boxes.'},
-baited:{n:'Baited carrier',inv:1,st:3,fin:1,t:'Tuna inside, door behind. Classic.'},
-mobilebait:{n:'Mobile bait',inv:1,st:3,t:"Tuna that runs away. Now he's interested."},
-cart:{n:'Box car',inv:1,st:3,t:'A cardboard car. Needs a reason for him to get in.',dep:"An empty car. Why would I get in? What's in it for me?"},
-noisycam:{n:'Noisy camera',inv:1,st:1,t:'A camera that dings. Constantly. At everything.',dep:"It dings at everything, including you. How would it know it's me? Something has to trip it."},
-ballooncam:{n:'Balloon camera',inv:1,st:1,t:'Takes lovely aerial photos nobody can see.',dep:"Lovely photos up there. Which you can't see. No screen, genius."},
-flashcam:{n:'Flash camera',inv:1,st:1,t:'Very bright. Very pointless.',dep:"Flash! You blinded a moth. I'm still out here."},
-floatfeather:{n:'Floating feather',inv:1,st:2,t:'A feather tied to balloons. Tied with what, though?',dep:"It floated away. Nothing was holding it. Like my respect for you."},
-flyfish:{n:'Flying fish',inv:1,st:2,t:'Tuna, airborne. Deeply suspicious.',dep:"A fish that flies? I've read about traps like this. Make it twitch like it's alive."},
-tunabox:{n:'Tuna box',inv:1,st:3,t:'A box with tuna in it. Smells like a trap.',dep:"I'd eat the tuna and leave. It needs to feel like home, or I'm not staying."},
-taxi:{n:'Cat taxi',inv:1,st:3,fin:1,t:'He gets in for the tuna and gets driven home.'}
+satellite:{n:'Homemade satellite',inv:1,st:1,fin:1,t:'A phone on balloons. NASA is furious.'},
+noisycam:{n:'Noisy camera',inv:1,st:1,t:'A camera that dings at everything.',dep:"It dings at everything, including you. Something has to trip it."},
+tunaphoto:{n:'Photo of tuna',inv:1,st:1,t:'A lovely photo. Zero smell.',dep:"A picture of tuna? I can't smell a picture. Cold tuna's boring anyway."},
+ballooncam:{n:'Balloon camera',inv:1,st:1,t:'Aerial photos nobody can see.',dep:"Lovely photos up there. Which you can't see. No screen, genius."},
+schrophone:{n:"Schrödinger's phone",inv:1,st:1,t:'A phone in a box. Both working and not working until you check.',dep:"It's both working and broken. Mostly broken. Give it some power."},
+// act 2: lure him
+wand:{n:'Feather wand',inv:1,st:2,t:"Twitches like it's alive. Irresistible."},
+lure:{n:'Flying lure',inv:1,st:2,fin:1,t:'A feather that floats just out of reach.'},
+teaser:{n:'Red dot',inv:1,st:2,fin:1,t:'Phone light off a mirror. Every cat\'s nemesis.'},
+tunaline:{n:'Tuna on a string',inv:1,st:2,t:'Dangling fish. Classy.'},
+catfish:{n:'Catfish',inv:1,st:2,fin:1,t:'A fake dating profile for a very attractive tuna.'},
+floatfeather:{n:'Floating feather',inv:1,st:2,t:'Feather plus balloons. Holding it with what?',dep:"It floated away. Nothing was holding it."},
+flyfish:{n:'Flying fish',inv:1,st:2,t:'Tuna, airborne. Suspicious.',dep:"A flying fish? Obvious trap. Make it twitch like it's alive."},
+// act 3: bring him home
+cozy:{n:'Cozy box',inv:1,st:3,t:'A box lined with his own blanket. Smells like home.'},
+baited:{n:'Baited cozy box',inv:1,st:3,fin:1,t:'Home smell, tuna, a door. Classic.'},
+cart:{n:'Box car',inv:1,st:3,t:'A cardboard car. Needs a passenger incentive.',dep:"An empty car. Why would I get in? What's in it for me?"},
+taxi:{n:'Cat taxi',inv:1,st:3,fin:1,t:'Tuna in the back seat. He gets in, you drive.'},
+boxbox:{n:'Box in a box',inv:1,st:3,t:'He can be inside and outside at the same time.',dep:"Two boxes. Nice. Not enough. Make it go on forever."},
+infinity:{n:'Infinity box',inv:1,st:3,fin:1,t:'Mirrors inside. Infinite boxes. No cat can resist.'},
+tunabox:{n:'Tuna box',inv:1,st:3,t:'A box with tuna. Smells like a trap.',dep:"I'd eat the tuna and leave. It needs to feel like home."}
 };
 const INVENTIONS = Object.keys(OBJ).filter(k => OBJ[k].inv);
 const START = ['string','bell','camera','tuna','battery','deadphone','balloons','box'];
 const UNLOCK = {2:['feather','mirror'], 3:['wheels','blanket']};
 const key = (a,b) => [a,b].sort().join('+');
-const R = {};
-// [a, b, result, earliest act it works in (optional)]. Obvious ideas make decoys; the clever step makes the real thing.
-[['string','bell','tripwire'],['tripwire','camera','detector'],['noisycam','string','detector'],['bell','camera','noisycam'],
- ['battery','deadphone','phone'],['phone','camera','monitor'],['battery','camera','flashcam'],
- ['camera','balloons','ballooncam'],['ballooncam','phone','skycam'],['phone','balloons','skycam'],['monitor','balloons','skycam'],
- ['feather','string','wand'],['wand','balloons','lure'],['feather','balloons','floatfeather',2],['floatfeather','string','lure'],
- ['tuna','balloons','flyfish',2],['flyfish','string','lure'],['flyfish','feather','lure'],
- ['mirror','phone','teaser'],['mirror','monitor','teaser'],
- ['box','blanket','carrier',3],['carrier','tuna','baited'],['tuna','box','tunabox',3],['tunabox','blanket','baited'],
- ['wheels','tuna','mobilebait'],['wheels','box','cart',3],['cart','mobilebait','taxi'],['mobilebait','box','taxi'],['mobilebait','carrier','taxi'],['cart','blanket','carrier']
-].forEach(([a,b,o,m]) => R[key(a,b)] = {o, m: m||1});
+const R = {}, MADE = {};
+// [a, b, result, earliest act it works in]. Obvious ideas make decoys; one clever step makes the real thing.
+[['string','bell','tripwire'],['tripwire','camera','detector'],['bell','camera','noisycam'],['noisycam','string','detector'],
+ ['battery','tuna','warmtuna'],['warmtuna','camera','baitcam'],['tuna','camera','tunaphoto'],['tunaphoto','battery','baitcam'],
+ ['battery','deadphone','phone'],['phone','balloons','satellite'],['camera','balloons','ballooncam'],['ballooncam','phone','satellite'],
+ ['deadphone','box','schrophone'],['schrophone','battery','phone'],
+ ['feather','string','wand',2],['wand','balloons','lure'],['feather','balloons','floatfeather',2],['floatfeather','string','lure'],
+ ['mirror','phone','teaser',2],['tuna','string','tunaline',2],['tunaline','phone','catfish'],['tuna','balloons','flyfish',2],['flyfish','string','lure'],
+ ['box','blanket','cozy',3],['cozy','tuna','baited'],['tuna','box','tunabox',3],['tunabox','blanket','baited'],
+ ['wheels','box','cart',3],['cart','tuna','taxi'],['box','box','boxbox',3],['boxbox','mirror','infinity']
+].forEach(([a,b,o,m]) => { R[key(a,b)] = {o, m: m||1}; if(!MADE[o]) MADE[o] = [a,b]; });
+const svgI = id => ICON[id] || (MADE[id] ? '<g transform="translate(0 2) scale(.6)">'+svgI(MADE[id][0])+'</g><g transform="translate(13 12) scale(.6)">'+svgI(MADE[id][1])+'</g>' : '');
 
 const NEAR = {};
 [['string','camera','detector',"A camera on a string. Close to clever. It's missing a noise."],
- ['deadphone','camera','monitor',"That phone could be useful. If it were alive."],
+ ['deadphone','camera','satellite',"That phone could be useful. If it were alive."],
+ ['tuna','phone','catfish',"A phone and a fish. You're onto something weird. It needs to dangle."],
  ['mirror','battery','teaser',"A mirror needs a light to bounce. Batteries don't glow."],
  ['mirror','camera','teaser',"A flash off a mirror. Close. You need a light that stays on."],
- ['string','tuna','lure',"Tuna on a string. Insulting. If it floated, though..."],
- ['wheels','blanket','taxi',"A blanket on wheels. Cozy. Where's the box? Where's the tuna?"]].forEach(([a,b,t,l]) => NEAR[key(a,b)] = [t,l]);
+ ['wheels','tuna','taxi',"Tuna on wheels? Close. Where would I sit?"],
+ ['mirror','box','infinity',"A mirror in one box. One box isn't enough for me."],
+ ['blanket','tuna','baited',"A tuna burrito. It needs walls."]].forEach(([a,b,t,l]) => NEAR[key(a,b)] = [t,l]);
 
 const QUIP = {};
 [['tuna','tuna',"That's just more tuna. I respect it."],['string','mirror',"You've invented a very sad necklace."],
- ['bell','bell',"Now it's a duet. Still not catching me."],
- ['battery','tuna',"Electric tuna. Absolutely not."],['deadphone','tuna',"That phone has been through enough."],
- ['box','box',"A bigger box. Flattering, but I already have one."],['balloons','box',"Cute. Mine has rockets."],['bell','tuna',"Dinner bell. I'm not a dog."],['feather','tuna',"A tuna with a hat. Fashion."],
- ['battery','bell',"Now it rings forever. Who is this for?"],['feather','feather',"Congratulations, you've built half a bird."],
- ['mirror','mirror',"An infinite hallway of your mistakes."],['wheels','wheels',"A cart with no cart."],
- ['balloons','balloons',"Party's over. You still haven't found me."],
- ['blanket','blanket',"That's my cape. Both of them. Give them back."],['deadphone','deadphone',"Two dead phones. A tiny graveyard."]].forEach(([a,b,l]) => QUIP[key(a,b)] = l);
+ ['bell','bell',"Now it's a duet. Still not catching me."],['deadphone','tuna',"That phone has been through enough."],
+ ['balloons','box',"Cute. Mine has rockets."],['battery','bell',"Now it rings forever. Who is this for?"],
+ ['feather','feather',"Congratulations, you've built half a bird."],['mirror','mirror',"An infinite hallway of your mistakes."],
+ ['wheels','wheels',"A cart with no cart."],['balloons','balloons',"Party's over. You still haven't found me."],
+ ['bell','tuna',"Dinner bell. I'm not a dog."],['feather','tuna',"A tuna with a hat. Fashion."],
+ ['battery','camera',"A very charged camera. Still can't see me."],['blanket','blanket',"That's my cape. Both of them. Give them back."],
+ ['deadphone','deadphone',"Two dead phones. A tiny graveyard."],['string','string',"Longer string. Same problem."]].forEach(([a,b,l]) => QUIP[key(a,b)] = l);
 const POOL = ["Interesting. Wrong, but interesting.","That's not an invention, that's a pile.","Bold. Incorrect, but bold.",
 "Do it again. I wasn't watching.","Somewhere a physicist just sighed.","I've seen better engineering in a litter box.",
 "That combination exists in no universe. I checked. All of them.","You were both right and wrong until I looked. I looked. Wrong.",
@@ -389,24 +419,24 @@ const POOL = ["Interesting. Wrong, but interesting.","That's not an invention, t
 "Scientists everywhere are confused. Mostly by you.","Fascinating. Try again."];
 
 const HINTS = {
-1:["You'll never find me. Unless you could hear me coming. Which you can't.",
-   "Bells are so annoying when something trips over them. Not that I'd ever trip.",
-   "A bell only means something if I trip over it. And pictures only matter if you can see them. Not that I'm helping."],
+1:["You'll never find me. Unless you could hear me, see me or smell me. Which you can't.",
+   "Cold tuna is boring. Warm tuna, though... no. Forget I said that.",
+   "A bell is just a bell until something trips it. And a phone is a brick without power."],
 2:["I'm far too sophisticated to chase things. Mostly.",
-   "I dropped my feather back there. Please don't do anything silly with it.",
-   "Things on strings twitch like they're alive. Irresistible. And small dots of light? Don't. Don't do that."],
+   "Things on strings twitch like they're alive. Things that float are hard to ignore. Irrelevant facts.",
+   "Small dots of light? Don't. And I'd never fall for a fake dating profile. Never."],
 3:["Nothing can hold me. Except boxes. Present company included.",
-   "I left my blanket back there. It was cold in space. And I didn't need those wheels anyway.",
-   "I only get into boxes that smell like home. Like my blanket. Or I chase tuna that runs. Hypothetically."]
+   "A box that smells like home is hard to resist. So is a box that goes vroom.",
+   "A box inside a box, lined with mirrors? That's basically heaven. Don't build it."]
 };
 const MISSION = {
-1:['Act 1 · Locate the cat','Build something that can find him, then deploy it.'],
+1:['Act 1 · Find him','Build something that can find him, deploy it, then hunt him down.'],
 2:['Act 2 · Lure him out','He is hiding with your present. Build a lure, then lead him out.'],
-3:['Act 3 · Bring him home','Build something to carry him and your present home.']
+3:['Act 3 · Bring him home','Build something to bring him home, then talk him into it.']
 };
 
 // ---------- state ----------
-const fresh = () => ({v:1,name:'',phase:'title',stage:1,found:[],how:{},order:START.slice(),slots:[null,null],used:[],spec:[],pr:{},muted:false,cleared:[]});
+const fresh = () => ({v:1,streak:0,name:'',phase:'title',stage:1,found:[],how:{},order:START.slice(),slots:[null,null],used:[],spec:[],pr:{},muted:false,cleared:[]});
 let S = fresh();
 const SK = 'sbox-v1';
 function save(){ try{ localStorage.setItem(SK, JSON.stringify(S)); }catch(e){} }
@@ -514,6 +544,8 @@ function combine(){
   if(S.found.includes(out)){ sfx('fail'); say("You already made that. I remember. I remember everything."); renderSlots(); save(); return; }
   discover(out, a, b); return;
  }
+ S.streak = (S.streak||0) + 1;
+ if(S.streak >= 5){ S.streak = 0; hintLevel = Math.min(3, hintLevel+1); sfx('near'); say(HINTS[S.stage][hintLevel-1]); renderSlots(); save(); return; }
  const near = NEAR[k];
  if(near && OBJ[near[0]].st === S.stage && !S.found.includes(near[0])){ sfx('near'); say(near[1]); renderSlots(); save(); return; }
  sfx('fail');
@@ -522,7 +554,7 @@ function combine(){
  renderSlots(); save();
 }
 function discover(id, a, b){
- S.found.push(id); S.how[id] = [a,b]; if(!S.order.includes(id)) S.order.push(id);
+ S.found.push(id); S.how[id] = [a,b]; S.streak = 0; if(!S.order.includes(id)) S.order.push(id);
  lastProgress = Date.now(); hintLevel = 0; sfx('found');
  const o = OBJ[id];
  modal('<p>New invention</p><div class="found">'+svg(id)+'<div><h3>'+esc(o.n)+'</h3><p>'+esc(nm(a))+' + '+esc(nm(b))+'</p></div></div><p>'+esc(o.t)+'</p>'+(o.fin && o.st===S.stage?'<p style="color:var(--gold)">This one looks deployable.</p>':'')+'<button class="btn" type="button" id="okFound">Nice</button>');
@@ -550,34 +582,19 @@ function deploy(){
 }
 
 // ---------- puzzles ----------
-function catHead(v){
+function catHead(v, scarf, bare){
  const earL = v==='mirror' ? '<path d="M24 40 Q26 22 40 22 L44 34 Z" fill="#555866"/>' : '<path d="M22 44 L22 14 L44 34 Z" fill="#5f6372"/><path d="M27 38 L27 22 L38 32 Z" fill="#e8a7a0"/>';
  const earR = v==='real' ? '<path d="M56 34 Q72 22 82 30 L84 46 Q74 40 66 44 Z" fill="#555866"/>' : '<path d="M78 44 L78 14 L56 34 Z" fill="#5f6372"/><path d="M73 38 L73 22 L62 32 Z" fill="#e8a7a0"/>';
- return '<svg viewBox="0 0 100 100"><rect width="100" height="100" rx="12" fill="#1b1424"/>'+earL+earR+'<ellipse cx="50" cy="58" rx="32" ry="27" fill="#5a5e6d"/><path d="M33 56 Q40 50 47 56 Q40 60 33 56Z M53 56 Q60 50 67 56 Q60 60 53 56Z" fill="#ffd25a"/><path d="M32 53 L48 54 M52 54 L68 52" stroke="#2b2d36" stroke-width="2.5"/><ellipse cx="40" cy="56.5" rx="1.6" ry="3" fill="#15100c"/><ellipse cx="60" cy="56.5" rx="1.6" ry="3" fill="#15100c"/><path d="M47 65 L53 65 L50 69Z" fill="#e8a7a0"/><path d="M42 73 Q47 77 50 72 Q55 78 61 70" stroke="#2b2d36" stroke-width="2" fill="none"/><path d="M30 84 Q50 94 70 84" stroke="#e8402a" stroke-width="7" fill="none"/></svg>';
+ return '<svg viewBox="0 0 100 100">'+(bare?'':'<rect width="100" height="100" rx="12" fill="#1b1424"/>')+earL+earR+'<ellipse cx="50" cy="58" rx="32" ry="27" fill="#5a5e6d"/><path d="M33 56 Q40 50 47 56 Q40 60 33 56Z M53 56 Q60 50 67 56 Q60 60 53 56Z" fill="#ffd25a"/><path d="M32 53 L48 54 M52 54 L68 52" stroke="#2b2d36" stroke-width="2.5"/><ellipse cx="40" cy="56.5" rx="1.6" ry="3" fill="#15100c"/><ellipse cx="60" cy="56.5" rx="1.6" ry="3" fill="#15100c"/><path d="M47 65 L53 65 L50 69Z" fill="#e8a7a0"/><path d="M42 73 Q47 77 50 72 Q55 78 61 70" stroke="#2b2d36" stroke-width="2" fill="none"/><path d="M30 84 Q50 94 70 84" stroke="'+(scarf||'#e8402a')+'" stroke-width="7" fill="none"/></svg>';
 }
 const shuffle = a => { const b = a.slice(); for(let i=b.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [b[i],b[j]] = [b[j],b[i]]; } return b; };
-function puzzle(st, id){
- let intro, q, opts, cats = false;
- if(st===1){
-  intro = {detector:"DING. DING. DING. Your detector caught three cats on camera.", monitor:"The live feed shows three cats on three different moons.", skycam:"From up high, your camera spots three cats."}[id];
-  q = "Only one is him. The other two are quantum duplicates. Tap the real one.";
-  cats = true;
-  opts = shuffle([['real',1],['up',0],['mirror',0]]).map(([v,ok]) => [catHead(v), ok, v==='up' ? "That's a duplicate. Same smirk, zero personality." : "Nope. Mirror-me. Look closer at the ears."]);
- } else if(st===2){ chase(id); return; }
- else { shell(id); return; }
- modal('<p>Deployed: '+esc(OBJ[id].n)+'</p><h3>'+esc(intro)+'</h3><p>'+esc(q)+'</p><div class="choices'+(cats?' cats':'')+'">'+opts.map((o,i) => '<button type="button" class="choice" data-i="'+i+'"'+(cats?' aria-label="Cat '+(i+1)+'"':'')+'>'+(cats?o[0]:esc(o[0]))+'</button>').join('')+'</div><p class="retort" id="retort" aria-live="polite"></p>');
- $('modalSheet').querySelectorAll('.choice').forEach(b => b.onclick = () => {
-  const o = opts[+b.dataset.i];
-  if(o[1]){ closeModal(); sfx('win'); clearStage(st); }
-  else { sfx('fail'); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); $('retort').textContent = 'Cat: ' + o[2]; }
- });
-}
+function puzzle(st, id){ if(st===1) hunt(id); else if(st===2) chase(id); else talk(id); }
 
 // ---------- act 2: the chase ----------
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function bubble(host, x, y, text){ const b = document.createElement('div'); b.className = 'bub'; b.textContent = text; b.style.left = x+'px'; b.style.top = y+'px'; host.appendChild(b); setTimeout(() => b.remove(), 1600); }
 function chase(id){
- dialogue([['MC',"He's hiding behind the moon with your present and his stolen stars."],['MC',"Drag your " + (id==='lure'?'lure':'red dot') + " close to the moon to tempt him out. Then lead him into the circle and keep him there."],['CAT',"I'm not going to chase it. I'm a sophisticated being."]], () => {
+ dialogue([['MC',"He's hiding behind the moon with your present and his stolen stars."],['MC',"Drag your " + OBJ[id].n.toLowerCase() + " close to the moon to tempt him out. Then lead him into the circle and keep him there."],['CAT',"I'm not going to chase it. I'm a sophisticated being."]], () => {
   const W = innerWidth, H = innerHeight, mr = Math.min(W,H)*0.12, mx = W*0.74, my = H*0.36, rr = Math.max(62, Math.min(W,H)*0.15), rx = W*0.27, ry = H*0.78;
   const A = document.createElement('div'); A.id = 'arena';
   let stars = ''; for(let i=0;i<5;i++){ const a = i*1.2+0.3; stars += '<svg class="stash" viewBox="0 0 24 24" style="left:'+(mx+Math.cos(a)*mr*0.9-9)+'px;top:'+(my+Math.sin(a)*mr*0.9-9)+'px"><path d="M12 2l3 7 7 .6-5.3 4.6 1.7 7.3L12 17.8 5.6 21.5l1.7-7.3L2 9.6 9 9z" fill="#ffd25a"/></svg>'; }
@@ -623,61 +640,99 @@ function chase(id){
  });
 }
 
-// ---------- act 3: which box? ----------
-function shell(id){
- dialogue([['CAT',"Oh, you built a " + OBJ[id].n.toLowerCase() + ". Adorable. But first you have to find me."],['MC',"He's hiding in one of three boxes. Keep your eye on the right one, then tap it."],['CAT',"Three boxes. Infinite possibilities. Good luck."]], () => {
-  const G = document.createElement('div'); G.id = 'shellg';
-  G.innerHTML = '<div class="hud"><h3 id="sRound">Round 1 of 3</h3><p id="sHelp">Watch closely.</p></div><div class="tray" id="tray"></div>';
+// ---------- act 1: flashlight hunt ----------
+function hunt(id){
+ const intro = {detector:"Your detector picked up movement in the space junkyard. Then the lights went out.", baitcam:"The smell worked. Something is sniffing around the space junkyard. The lights just went out.", satellite:"Your satellite spotted him in the space junkyard. Then he cut the lights."}[id];
+ dialogue([['MC', intro],['MC',"Drag to shine your light. He only moves when you're not looking at him. Keep your light on the real one to catch him."],['MC',"Careful. He brought quantum duplicates."],['CAT',"Spooky. I love it."]], () => {
+  const W = innerWidth, H = innerHeight, top = 120;
+  const G = document.createElement('div'); G.id = 'hunt';
+  let junk = '';
+  for(let i=0;i<10;i++){ const r = 34+Math.random()*50, x = Math.random()*(W-r), y = top+Math.random()*(H-top-r); junk += '<div class="rock" style="left:'+x+'px;top:'+y+'px;width:'+r+'px;height:'+r+'px;border-radius:'+(i%3?'50%':'18%')+'"></div>'; }
+  G.innerHTML = '<div class="field">'+junk+'</div><div class="cats" id="hCats"></div><div class="dark" id="hDark"></div><div class="obs" id="hObs"></div><div class="hud"><h3>Find him</h3><p id="hHelp">Drag to shine your light.</p><p id="hCount">Caught 0 of 2</p></div>';
   document.body.appendChild(G);
-  const tray = $('tray'), L = p => (3 + p*33.5) + '%', CL = p => (6 + p*33.5) + '%';
-  const boxes = [0,1,2].map(i => { const b = document.createElement('button'); b.type = 'button'; b.className = 'sbox'; b.setAttribute('aria-label','Box'); b.innerHTML = svg('box'); b.dataset.pos = i; b.style.left = L(i); tray.appendChild(b); return b; });
-  const junk = document.createElement('div'); junk.className = 'junk'; tray.appendChild(junk);
-  const cEl = document.createElement('div'); cEl.className = 'scat'; cEl.innerHTML = catHead('real'); tray.appendChild(cEl);
-  const ears = document.createElement('div'); ears.className = 'ears'; ears.innerHTML = '<svg viewBox="0 0 40 20"><path d="M2 20 L6 0 L16 14Z M24 14 Q32 2 40 8 L38 20Z" fill="#5f6372"/></svg>'; tray.appendChild(ears);
-  const ROUNDS = [{n:4,ms:600,line:"Easy one. I'll go slow. For you."},{n:7,ms:430,line:"Faster now. Try to keep up."},{n:10,ms:320,hop:true,line:"Final round. I know a few quantum tricks."}];
-  const JUNK = ['a candy cane','one sock','a lump of coal','a very confused moth','three spare buttons','a smaller box'];
-  let round = 0, catBox = 0, picking = false, fails = 0;
-  const posOf = b => +b.dataset.pos;
-  async function play(){
-   const R0 = ROUNDS[round]; let ms = R0.ms * (fails >= 2 ? 1.4 : 1);
-   $('sRound').textContent = 'Round ' + (round+1) + ' of 3'; $('sHelp').textContent = R0.line;
-   boxes.forEach(b => { b.classList.remove('lift','pick'); b.style.transition = 'left '+ms+'ms ease, transform .25s ease'; });
-   junk.textContent = '';
-   catBox = Math.floor(Math.random()*3);
-   const p = posOf(boxes[catBox]);
-   cEl.style.transition = 'none'; cEl.style.left = CL(p); cEl.style.bottom = '62%'; cEl.style.opacity = 1; await sleep(50);
-   cEl.style.transition = ''; await sleep(700); cEl.style.bottom = '10%'; await sleep(500); cEl.style.opacity = 0; await sleep(400);
-   for(let i=0;i<R0.n;i++){
-    if(R0.hop && i === Math.floor(R0.n/2)){
-     const from = posOf(boxes[catBox]), toPos = [0,1,2].filter(q => q !== from)[Math.floor(Math.random()*2)];
-     const toBox = boxes.findIndex(x => posOf(x) === toPos);
-     ears.style.transition = 'none'; ears.style.left = (11 + from*33.5)+'%'; ears.style.bottom = '30%'; ears.style.opacity = 1; await sleep(40);
-     ears.style.transition = ''; ears.style.left = (11 + posOf(boxes[toBox])*33.5)+'%'; ears.style.bottom = '48%'; await sleep(200); ears.style.bottom = '30%'; await sleep(250); ears.style.opacity = 0;
-     catBox = toBox; tone(1200,0,.08,'sine',.06); await sleep(200);
-    }
-    const a = Math.floor(Math.random()*3); let b = Math.floor(Math.random()*2); if(b >= a) b++;
-    const ba = boxes.find(x => posOf(x)===a), bb = boxes.find(x => posOf(x)===b);
-    ba.dataset.pos = b; bb.dataset.pos = a; ba.style.left = L(b); bb.style.left = L(a);
-    tone(300+i*20,0,.05,'triangle',.04); await sleep(ms+40);
-   }
-   picking = true; boxes.forEach(b => b.classList.add('pick')); $('sHelp').textContent = 'Which box is he in?';
+  const dark = $('hDark'), ring = $('hObs'), catsEl = $('hCats');
+  let R = 105, beam = {x:W/2, y:H*0.55}, round = 0, cats = [], raf, last = performance.now(), talkT = 0, over = false;
+  const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+  function spot(avoid){ for(let k=0;k<40;k++){ const p = {x:40+Math.random()*(W-80), y:top+30+Math.random()*(H-top-80)}; if((!avoid || dist(p,avoid) > R+70) && cats.every(c => !c.alive || dist(c,p) > 90)) return p; } return {x:40+Math.random()*(W-80), y:top+30+Math.random()*(H-top-80)}; }
+  function place(c, p){ c.x = p.x; c.y = p.y; c.el.style.transform = 'translate('+(p.x-30)+'px,'+(p.y-30)+'px)'; }
+  function setup(){
+   catsEl.innerHTML = ''; cats = [];
+   const vs = round === 0 ? [['real'],['up'],['mirror'],['up','#3f7fe0']] : [['real'],['up'],['mirror'],['up','#3f7fe0'],['mirror','#3f7fe0']];
+   vs.forEach(([v, sc], i) => { const el = document.createElement('div'); el.className = 'hcat'; el.innerHTML = catHead(v, sc, true); catsEl.appendChild(el); const c = {el, real: i===0, alive: true, obs: 0, tele: 1.5}; cats.push(c); place(c, spot(beam)); });
+   R = round === 0 ? 105 : 82; $('hCount').textContent = 'Caught ' + round + ' of 2';
   }
-  boxes.forEach((b, i) => b.addEventListener('click', async () => {
-   if(!picking) return; picking = false; boxes.forEach(x => x.classList.remove('pick'));
-   b.classList.add('lift'); const p = posOf(b);
-   if(i === catBox){
-    cEl.style.transition = 'none'; cEl.style.left = CL(p); cEl.style.bottom = '8%'; cEl.style.opacity = 1; sfx('win');
-    $('sHelp').textContent = ['Lucky.','Okay. That was decent.','Fine. FINE.'][round];
-    fails = 0; round++; await sleep(1500);
-    if(round >= ROUNDS.length){ G.remove(); clearStage(3); return; }
-    play();
-   } else {
-    junk.style.left = L(p); junk.textContent = JUNK[Math.floor(Math.random()*JUNK.length)];
-    sfx('fail'); fails++; $('sHelp').textContent = 'Wrong box. That one has ' + junk.textContent + '. Again.';
-    await sleep(1700); play();
-   }
-  }));
-  play();
+  function glint(p){ const g = document.createElement('div'); g.className = 'glint'; g.style.left = p.x+'px'; g.style.top = p.y+'px'; G.appendChild(g); setTimeout(() => g.remove(), 500); }
+  function help(t){ $('hHelp').textContent = t; }
+  function move(e){ beam.x = e.clientX; beam.y = e.clientY - (e.pointerType==='touch' ? 70 : 0); }
+  G.addEventListener('pointerdown', move); G.addEventListener('pointermove', move);
+  setup();
+  function frame(now){
+   const dt = Math.min(0.05, (now-last)/1000); last = now; talkT -= dt;
+   dark.style.background = 'radial-gradient(circle at '+beam.x+'px '+beam.y+'px, transparent 0, transparent '+(R*0.72)+'px, rgba(5,3,9,.97) '+R+'px)';
+   const real = cats[0]; let ringOn = false;
+   cats.forEach(c => {
+    if(!c.alive) return;
+    const lit = dist(c, beam) < R*0.75;
+    if(c.real){
+     if(lit){ c.obs += dt; ringOn = true; ring.style.transform = 'translate('+(c.x-40)+'px,'+(c.y-40)+'px)'; ring.style.background = 'conic-gradient(#ffd25a '+(c.obs/1.3*360)+'deg, transparent 0)';
+      if(c.obs >= 1.3 && !over){
+       over = true; sfx('win');
+       if(round === 0){ help("Okay, you saw me. Bet you can't do it twice."); setTimeout(() => { round = 1; over = false; setup(); help('Find him again. Smaller light this time.'); }, 1400); }
+       else { help("Fine. FINE. You found me."); setTimeout(() => { cancelAnimationFrame(raf); G.remove(); clearStage(1); }, 1400); return; }
+      }
+     } else {
+      c.obs = Math.max(0, c.obs - dt*2); c.tele -= dt;
+      if(c.tele <= 0){ glint(c); place(c, spot(beam)); c.tele = 1.3 + Math.random()*1.2; }
+      if(talkT <= 0){ const d = dist(c, beam); help(d < R+120 ? ['Warmer.','Getting warmer. Unfortunately.','Close. Not close enough.'][Math.floor(Math.random()*3)] : ['Cold. Very cold.','Brr. Nowhere near.','Are you even looking?'][Math.floor(Math.random()*3)]); talkT = 2.6; }
+     }
+    } else if(lit){ c.obs += dt; c.el.style.opacity = 1 - c.obs/0.9*0.6;
+     if(c.obs >= 0.9){ c.alive = false; c.el.classList.add('poof'); sfx('fail'); help(['Quantum duplicate. Rude.','That was a copy. The real me moved.','Wrong cat. I just teleported, by the way.'][Math.floor(Math.random()*3)]); talkT = 2.2; glint(real); place(real, spot(beam)); }
+    } else { c.obs = Math.max(0, c.obs - dt); c.el.style.opacity = 1; }
+   });
+   ring.style.opacity = ringOn ? 1 : 0;
+   raf = requestAnimationFrame(frame);
+  }
+  raf = requestAnimationFrame(frame);
+ });
+}
+
+// ---------- act 3: talk him down ----------
+const TALK = [
+ ["Why should I give it back? I stole it fair and square.",[
+  ["Stealing isn't fair or square.",0,"Technically a box is square. So I win."],
+  ["Because it's Christmas and I'm asking nicely.",0,"Nicely doesn't work on cats. Try again."],
+  ["You've been observed now. You're stuck in one state: caught.",1,"...Ugh. Physics. Fine. That's a point."]]],
+ ["Even if I give it back, what's in it for me?",[
+  ["A lifetime supply of tuna.",0,"I already have tuna. You gave me tuna. Several times."],
+  ["Fame. The only cat in history to rob Santa and get away with it.",1,"Famous. I do like the sound of that."],
+  ["A belly rub.",0,"Absolutely not. I'm a criminal mastermind."]]],
+ ["Santa's going to put me on the naughty list.",[
+  ["I'll put in a good word for you.",0,"With Santa? You let a cat out of a box. You have no pull."],
+  ["You're already on it. Page one. In bold.",1,"...Page ONE? Honestly? Flattered."],
+  ["You're both naughty and nice until someone checks.",0,"Cute. I'm definitely just naughty."]]],
+ ["Last chance. Give me one good reason.",[
+  ["Because I said so.",0,"Bold of you to assume that works on anyone."],
+  ["Because you're the best thing that ever escaped a box, and I'd miss you.",1,"...Stop. Fine. FINE. Take your present. Don't tell anyone I have feelings."],
+  ["Because there's a sequel and you're in it.",0,"...Tempting. Still no."]]]
+];
+function talk(id){
+ dialogue([['MC',"Your " + OBJ[id].n.toLowerCase() + " worked. He's cornered, and he's still clutching your present."],['CAT',"Let's talk. Cat to human. Convince me."]], () => {
+  const G = document.createElement('div'); G.id = 'talk';
+  G.innerHTML = '<div class="tk"><div class="hud2"><h3>Talk him down</h3><span>His smugness</span><div class="bar"><i id="tSmug" style="width:100%"></i></div></div><div class="tcat">'+catHead('real','#e8402a',true)+'</div><div class="tsay" id="tSay" aria-live="polite"></div><div class="choices" id="tOpts"></div></div>';
+  document.body.appendChild(G);
+  let i = 0, smug = 100;
+  function show(){
+   const [line, opts] = TALK[i]; $('tSay').textContent = line; tone(880,0,.06,'square',.03);
+   const sh = shuffle(opts);
+   $('tOpts').innerHTML = sh.map((o,k) => '<button type="button" class="choice" data-k="'+k+'">'+esc(o[0])+'</button>').join('');
+   $('tOpts').querySelectorAll('.choice').forEach(b => b.onclick = () => {
+    const o = sh[+b.dataset.k];
+    if(o[1]){ sfx('near'); $('tSay').textContent = o[2]; smug -= 25; $('tSmug').style.width = smug + '%'; $('tOpts').innerHTML = '';
+     i++; setTimeout(() => { if(i < TALK.length) show(); else { sfx('win'); G.remove(); clearStage(3); } }, i < TALK.length ? 1700 : 2600); }
+    else { sfx('fail'); b.disabled = true; b.classList.add('no'); $('tSay').textContent = o[2]; smug = Math.min(100, smug + 5); $('tSmug').style.width = smug + '%'; }
+   });
+  }
+  show();
  });
 }
 
@@ -699,7 +754,7 @@ function clearStage(st){
     S.stage = 3; S.order.push(...UNLOCK[3]); hintLevel = 0; lastProgress = Date.now(); renderAll('wheels'); say("You'll never catch me. Probably. Possibly."); save();
   });
  } else {
-  dialogue([['CAT',"Fine. You win. Here's your present. I barely unwrapped it."],['SYS','Subject contained. Present recovered.'],['SYS','Observation complete. Collapsing wave funct—']], ending);
+  dialogue([['CAT',"Here. Your present. I barely unwrapped it."],['SYS','Subject contained. Present recovered.'],['SYS','Observation complete. Collapsing wave funct—']], ending);
  }
 }
 
@@ -770,7 +825,7 @@ $('nameForm').addEventListener('submit', e => {
    showGame(); lastProgress = Date.now(); lastTap = Date.now(); say("Go on then. Impress me.");
   });
 });
-$('dlgSheet').addEventListener('click', nextLine);
+$('dlgSheet').addEventListener('click', e => { if(e.target.id === 'dlgSkip'){ e.stopPropagation(); dq = []; } nextLine(); });
 $('dlgSheet').addEventListener('keydown', e => { if(e.key==='Enter' || e.key===' '){ e.preventDefault(); nextLine(); } });
 $('inv').addEventListener('click', e => { const b = e.target.closest('.it'); if(b) tapItem(b.dataset.id); });
 $('slot0').onclick = () => { if(S.slots[0]){ S.slots[0] = S.slots[1]; S.slots[1] = null; renderSlots(); save(); } };
