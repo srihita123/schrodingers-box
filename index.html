@@ -431,6 +431,17 @@ const HINTS = {
    "A box that smells like home is hard to resist. So is a box that goes vroom.",
    "A box inside a box, lined with mirrors? That's basically heaven. Don't build it."]
 };
+const ROUTES = {1:[['tripwire','detector'],['warmtuna','baitcam'],['phone','satellite']], 2:[['wand','lure'],['phone','teaser'],['tunaline','catfish']], 3:[['cozy','baited'],['cart','taxi'],['boxbox','infinity']]};
+function explicitHint(){
+ const rs = ROUTES[S.stage], has = id => S.found.includes(id);
+ const done = rs.find(r => has(r[1]));
+ if(done) return "You already built it. Put your " + OBJ[done[1]].n.toLowerCase() + " in a slot on its own and hit Deploy. Honestly.";
+ const half = rs.find(r => has(r[0]));
+ if(half){ const [a,b] = MADE[half[1]]; return "Fine. Combine " + nm(a) + " with " + nm(b) + ". Then deploy it. You didn't hear it from me."; }
+ const r = rs[(S.hb||0) % rs.length], [a,b] = MADE[r[0]];
+ return "Ugh. Okay. Start with " + nm(a) + " + " + nm(b) + ". Then think about what it needs next.";
+}
+function hintNote(){ const n = S.hb||0; $('hintNote').textContent = n === 0 ? "Stuck? He can't resist bragging." : n < 3 ? 'Tap again for a bigger hint.' : n === 3 ? 'One more tap and he cracks.' : 'He cracked. Tap again for more.'; }
 const MISSION = {
 1:['Act 1 · Find him','Build something that can find him, deploy it, then hunt him down.'],
 2:['Act 2 · Lure him out','He is hiding with your present. Build a lure, then lead him out.'],
@@ -525,7 +536,7 @@ const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 7 7 .
 function renderProg(){ $('prog').innerHTML = ['Locate','Lure','Capture'].map((l,i) => '<span class="'+(S.cleared.includes(i+1)?'done':'')+'" id="pg'+(i+1)+'">'+STAR+l+'</span>').join(''); }
 function renderMission(){ $('mTitle').textContent = MISSION[S.stage][0]; $('mSub').textContent = MISSION[S.stage][1]; }
 function renderAll(newId){ renderInv(newId); renderSlots(); renderProg(); renderMission(); save(); }
-function showGame(){ $('s-title').hidden = true; $('s-game').hidden = false; renderAll(); if(!matchMedia('(prefers-reduced-motion: reduce)').matches){ wander(); clearInterval(window._wv); window._wv = setInterval(wander, 3000); } }
+function showGame(){ $('s-title').hidden = true; $('s-game').hidden = false; renderAll(); hintNote(); if(!matchMedia('(prefers-reduced-motion: reduce)').matches){ wander(); clearInterval(window._wv); window._wv = setInterval(wander, 3000); } }
 
 // ---------- actions ----------
 function tapItem(id){
@@ -547,7 +558,7 @@ function combine(){
   discover(out, a, b); return;
  }
  S.streak = (S.streak||0) + 1; S.ft = (S.ft||0) + 1;
- if(S.streak >= 5){ S.streak = 0; hintLevel = Math.min(3, hintLevel+1); sfx('near'); say(HINTS[S.stage][hintLevel-1]); renderSlots(); save(); return; }
+ if(S.streak >= 5){ S.streak = 0; sfx('near'); if(hintLevel >= 3) say(explicitHint()); else { hintLevel++; say(HINTS[S.stage][hintLevel-1]); } renderSlots(); save(); return; }
  const near = NEAR[k];
  if(near && OBJ[near[0]].st === S.stage && !S.found.includes(near[0])){ sfx('near'); say(near[1]); renderSlots(); save(); return; }
  sfx('fail');
@@ -748,7 +759,7 @@ function clearStage(st){
   dialogue([['CAT',"Okay, you found me. Finding isn't catching."],['SYS','Subject has fled. Debris detected.'],
    ['MC',"He dropped a feather and a mirror on the way out. He still has your present."],
    ['MC',"He's stashing it with his stolen stars, somewhere dark and cold. Let's lure him into the open."]], () => {
-    S.stage = 2; S.order.push(...UNLOCK[2]); S.order = shuffle(S.order); hintLevel = 0; lastProgress = Date.now();
+    S.stage = 2; S.hb = 0; hintNote(); S.order.push(...UNLOCK[2]); S.order = shuffle(S.order); hintLevel = 0; lastProgress = Date.now();
     renderAll('feather'); say("I organized your supplies for you. You're welcome.");
     const pg = $('pg1'); if(pg){ pg.classList.add('gone'); setTimeout(() => { pg.classList.remove('gone'); say("Relax. I put your star back."); }, 3200); }
     save();
@@ -756,7 +767,7 @@ function clearStage(st){
  } else if(st===2){
   dialogue([['CAT',"I wasn't lured. I was curious. That's different."],['SYS','Subject has jettisoned cargo to increase speed.'],
    ['MC',"Spare wheels. And his space blanket cape snagged on your trap."],['MC',"Last step: bring him home. Gently. Present first."],['CAT',"Make me."]], () => {
-    S.stage = 3; S.order.push(...UNLOCK[3]); hintLevel = 0; lastProgress = Date.now(); renderAll('wheels'); say("You'll never catch me. Probably. Possibly."); save();
+    S.stage = 3; S.hb = 0; hintNote(); S.order.push(...UNLOCK[3]); hintLevel = 0; lastProgress = Date.now(); renderAll('wheels'); say("You'll never catch me. Probably. Possibly."); save();
   });
  } else {
   dialogue([['CAT',"Here. Your present. I barely unwrapped it."],['SYS','Subject contained. Present recovered.'],['SYS','Observation complete. Collapsing wave funct—']], ending);
@@ -842,7 +853,7 @@ $('slot1').onclick = () => { if(S.slots[1]){ S.slots[1] = null; renderSlots(); s
 $('combine').onclick = combine;
 $('deploy').onclick = deploy;
 $('clear').onclick = () => { S.slots = [null,null]; renderSlots(); save(); };
-$('hintBtn').onclick = () => { lastTap = Date.now(); hintLevel = Math.min(3, hintLevel+1); say(HINTS[S.stage][hintLevel-1]); };
+$('hintBtn').onclick = () => { lastTap = Date.now(); S.hb = (S.hb||0) + 1; say(S.hb <= 3 ? HINTS[S.stage][S.hb-1] : explicitHint()); hintNote(); save(); };
 $('jBtn').onclick = journal;
 $('pilot').onclick = () => { lastTap = Date.now(); sfx('near'); say(POKES[pokeN++ % POKES.length]); };
 $('mBtn').onclick = menu;
