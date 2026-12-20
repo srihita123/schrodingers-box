@@ -657,46 +657,59 @@ function puzzle(st, id){ if(st===1) hunt(id); else if(st===2) chase(id); else ta
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function bubble(host, x, y, text){ const b = document.createElement('div'); b.className = 'bub'; b.textContent = text; b.style.left = x+'px'; b.style.top = y+'px'; host.appendChild(b); setTimeout(() => b.remove(), 1600); }
 function chase(id){
- dialogue([['MC',"He's hiding behind the moon with your present and his stolen stars."],['MC',"Drag your " + OBJ[id].n.toLowerCase() + " close to the moon to tempt him out. Then lead him into the circle and keep him there."],['CAT',"I'm not going to chase it. I'm a sophisticated being."]], () => {
-  const W = innerWidth, H = innerHeight, mr = Math.min(W,H)*0.12, mx = W*0.74, my = H*0.36, rr = Math.max(62, Math.min(W,H)*0.15), rx = W*0.27, ry = H*0.78;
+ dialogue([['MC',"He's hiding behind the moon with your present and his stolen stars."],['MC',"Drag your " + OBJ[id].n.toLowerCase() + " near the moon to tempt him out, then lead him into the circle and keep him there."],['MC',"Steer him around the asteroids. Keep it moving or he gets bored. Too fast and he gets suspicious."],['CAT',"I'm not going to chase it. I'm a sophisticated being."]], () => {
+  const W = innerWidth, H = innerHeight, mr = Math.min(W,H)*0.11, mx = W*0.76, my = H*0.3, rr = Math.max(54, Math.min(W,H)*0.12);
   const A = document.createElement('div'); A.id = 'arena';
-  let stars = ''; for(let i=0;i<5;i++){ const a = i*1.2+0.3; stars += '<svg class="stash" viewBox="0 0 24 24" style="left:'+(mx+Math.cos(a)*mr*0.9-9)+'px;top:'+(my+Math.sin(a)*mr*0.9-9)+'px"><path d="M12 2l3 7 7 .6-5.3 4.6 1.7 7.3L12 17.8 5.6 21.5l1.7-7.3L2 9.6 9 9z" fill="#ffd25a"/></svg>'; }
+  let stars = ''; for(let i=0;i<5;i++){ const an = i*1.2+0.3; stars += '<svg class="stash" viewBox="0 0 24 24" style="left:'+(mx+Math.cos(an)*mr*0.9-9)+'px;top:'+(my+Math.sin(an)*mr*0.9-9)+'px"><path d="M12 2l3 7 7 .6-5.3 4.6 1.7 7.3L12 17.8 5.6 21.5l1.7-7.3L2 9.6 9 9z" fill="#ffd25a"/></svg>'; }
   stars += '<svg class="stash" viewBox="0 0 24 24" style="width:30px;height:30px;left:'+(mx-mr*0.2)+'px;top:'+(my+mr*0.75)+'px"><rect x="3" y="8" width="18" height="14" rx="1.5" fill="#e8402a"/><rect x="10.5" y="8" width="3" height="14" fill="#ffd25a"/><rect x="3" y="13" width="18" height="3" fill="#ffd25a"/><path d="M12 8C7 2 5 6 10 8M12 8C17 2 19 6 14 8" stroke="#ffd25a" stroke-width="1.8" fill="none"/></svg>';
   A.innerHTML = '<div class="hud"><h3>Lure him out</h3><p id="cHelp">Drag toward the moon. He is hiding behind it.</p><div class="bar"><i id="cBar"></i></div></div>'+stars+
-   '<div class="ring" id="cRing" style="left:'+(rx-rr)+'px;top:'+(ry-rr)+'px;width:'+(2*rr)+'px;height:'+(2*rr)+'px"></div>'+
-   '<div class="sprite" id="cCat" style="width:72px;height:72px;z-index:1">'+catHead('real')+'</div>'+
+   '<div class="ring" id="cRing" style="width:'+(2*rr)+'px;height:'+(2*rr)+'px"></div><div id="rocks"></div>'+
+   '<div class="sprite" id="cCat" style="width:64px;height:64px;z-index:1">'+catHead('real','#e8402a',true)+'</div>'+
    '<div class="moon" style="left:'+(mx-mr)+'px;top:'+(my-mr)+'px;width:'+(2*mr)+'px;height:'+(2*mr)+'px"></div>'+
-   '<div class="sprite" id="cLure" style="width:54px;height:54px;z-index:4">'+svg(id)+'</div>';
+   '<div class="sprite" id="cLure" style="width:50px;height:50px;z-index:4">'+svg(id)+'</div>';
   document.body.appendChild(A);
-  const cat = {x:mx+mr*0.55, y:my-mr*0.35}, lure = {x:W*0.45, y:H*0.62}, catEl = $('cCat'), lureEl = $('cLure');
-  let out = false, held = 0, paused = 0, distract = 0, dpt = null, nextD = 6, last = performance.now(), lp = {x:lure.x,y:lure.y,t:last}, raf, done = false;
+  const rocksEl = $('rocks'), ringEl = $('cRing'), catEl = $('cCat'), lureEl = $('cLure');
+  const rocks = [0,1,2,3,4].map(i => { const r = 22 + Math.random()*16, el = document.createElement('div'); el.className = 'rock'; el.style.width = el.style.height = (2*r)+'px'; el.style.zIndex = 2; rocksEl.appendChild(el);
+   return {el, r, x: Math.random()*W, y: H*0.42 + Math.random()*H*0.5, vx: (Math.random()<.5?-1:1)*(35+Math.random()*45), vy: (Math.random()-.5)*20}; });
+  const home = {x:mx+mr*0.55, y:my-mr*0.35};
+  const cat = {x:home.x, y:home.y}, lure = {x:W*0.4, y:H*0.62};
+  let out = false, held = 0, paused = 0, flee = 0, bored = false, still = 0, distract = 0, dpt = null, nextD = 7, last = performance.now(), lp = {x:lure.x,y:lure.y,t:last}, raf, done = false, rt = 0, lastSay = 0;
   const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
-  function setLure(e){ const t = performance.now(), x = e.clientX, y = e.clientY, sp = Math.hypot(x-lp.x, y-lp.y)/Math.max(1,(t-lp.t))*1000; lure.x = x; lure.y = y;
-   if(out && sp > 2600 && paused <= 0){ paused = 0.9; bubble(A, cat.x, cat.y-40, "Whoa. Too eager. Suspicious."); }
+  const ringPos = t => ({x: W*0.3 + Math.cos(t*0.35)*W*0.14, y: H*0.76 + Math.sin(t*0.5)*H*0.06});
+  function quip(t){ const n = performance.now(); if(n - lastSay > 1400){ bubble(A, cat.x, cat.y-38, t); lastSay = n; } }
+  function setLure(e){ const t = performance.now(), x = e.clientX, y = e.clientY - (e.pointerType==='touch' ? 50 : 0), sp = Math.hypot(x-lp.x, y-lp.y)/Math.max(1,(t-lp.t))*1000; lure.x = x; lure.y = y;
+   if(Math.hypot(x-lp.x, y-lp.y) > 2.5) still = 0;
+   if(out && sp > 1500 && paused <= 0 && flee <= 0){ paused = 1.1; quip("Whoa. Too eager. Suspicious."); }
    lp = {x,y,t}; }
   let down = false;
   A.addEventListener('pointerdown', e => { down = true; setLure(e); });
   A.addEventListener('pointermove', e => { if(down || e.pointerType==='mouse') setLure(e); });
   addEventListener('pointerup', () => down = false);
   function frame(now){
-   const dt = Math.min(0.05, (now-last)/1000); last = now;
-   if(!out){ if(dist(lure,{x:mx,y:my}) < mr+110){ out = true; catEl.style.zIndex = 3; sfx('near'); bubble(A, cat.x, cat.y-40, "Ooh. What's that?"); $('cHelp').textContent = 'Lead him into the circle and keep him there.'; } }
+   const dt = Math.min(0.05, (now-last)/1000); last = now; rt += dt; still += dt;
+   const rp = ringPos(rt); ringEl.style.left = (rp.x-rr)+'px'; ringEl.style.top = (rp.y-rr)+'px';
+   rocks.forEach(k => { k.x += k.vx*dt; k.y += k.vy*dt; if(k.x < -60) k.x = W+60; if(k.x > W+60) k.x = -60; if(k.y < H*0.38) k.vy = Math.abs(k.vy); if(k.y > H-30) k.vy = -Math.abs(k.vy); k.el.style.transform = 'translate('+(k.x-k.r)+'px,'+(k.y-k.r)+'px)'; });
+   if(!out){ if(dist(lure,{x:mx,y:my}) < mr+100){ out = true; catEl.style.zIndex = 3; sfx('near'); quip("Ooh. What's that?"); $('cHelp').textContent = 'Lead him into the circle. Around the rocks. Keep it moving.'; } }
    else {
-    if(paused > 0) paused -= dt;
+    let tg = lure, v = 175;
+    if(flee > 0){ flee -= dt; tg = home; v = 420; if(flee <= 0){ cat.x = home.x; cat.y = home.y; out = false; catEl.style.zIndex = 1; $('cHelp').textContent = 'He ran home. Tempt him out from the moon again.'; } }
+    else if(paused > 0){ paused -= dt; tg = null; }
     else {
+     if(still > 1.3 && !bored){ bored = true; quip(['Boring.','Is it dead?','Yawn. Going home.'][Math.floor(Math.random()*3)]); }
+     if(bored && still < 0.2){ bored = false; quip('Oh. It moved.'); }
      nextD -= dt;
-     if(nextD <= 0 && distract <= 0){ distract = 1.1; dpt = {x:40+Math.random()*(W-80), y:120+Math.random()*(H-200)}; nextD = 5+Math.random()*3; bubble(A, cat.x, cat.y-40, ['Shiny!','Was that a moth?','Hold on. A star.'][Math.floor(Math.random()*3)]); }
-     const tg = distract > 0 ? dpt : lure; if(distract > 0) distract -= dt;
-     const d = dist(cat,tg), v = 190;
-     if(d > 6){ cat.x += (tg.x-cat.x)/d*Math.min(d, v*dt); cat.y += (tg.y-cat.y)/d*Math.min(d, v*dt); }
+     if(nextD <= 0 && distract <= 0){ distract = 0.9; dpt = {x:40+Math.random()*(W-80), y:140+Math.random()*(H-220)}; nextD = 6+Math.random()*3; quip(['Shiny!','Was that a moth?','Hold on. A star.'][Math.floor(Math.random()*3)]); }
+     if(distract > 0){ distract -= dt; tg = dpt; } else if(bored){ tg = home; v = 110; }
     }
-    const inside = dist(cat,{x:rx,y:ry}) < rr-14;
-    held = inside ? held + dt : Math.max(0, held - dt*0.6);
-    $('cRing').classList.toggle('hot', inside); $('cBar').style.width = Math.min(100, held/2.5*100) + '%';
-    if(held >= 2.5 && !done){ done = true; L('chase', 'led him into the circle'); cancelAnimationFrame(raf); bubble(A, cat.x, cat.y-40, "I was going this way anyway."); sfx('win'); setTimeout(() => { A.remove(); clearStage(2); }, 1300); return; }
+    if(tg){ const d = dist(cat,tg); if(d > 5){ cat.x += (tg.x-cat.x)/d*Math.min(d, v*dt); cat.y += (tg.y-cat.y)/d*Math.min(d, v*dt); } }
+    if(flee <= 0) for(const k of rocks){ if(dist(cat,k) < k.r + 22){ flee = 1.6; held = 0; sfx('fail'); quip(['Ow! Nope. Going home.','An ASTEROID? Unbelievable.','I hit a rock. This is your fault.'][Math.floor(Math.random()*3)]); break; } }
+    const inside = flee <= 0 && !bored && dist(cat, rp) < rr-12;
+    held = inside ? held + dt : Math.max(0, held - dt*0.8);
+    ringEl.classList.toggle('hot', inside); $('cBar').style.width = Math.min(100, held/4*100) + '%';
+    if(held >= 4 && !done){ done = true; L('chase', 'led him into the circle'); cancelAnimationFrame(raf); quip("I was going this way anyway."); sfx('win'); setTimeout(() => { A.remove(); clearStage(2); }, 1300); return; }
    }
-   catEl.style.transform = 'translate('+(cat.x-36)+'px,'+(cat.y-36)+'px)';
-   lureEl.style.transform = 'translate('+(lure.x-27)+'px,'+(lure.y-27)+'px)';
+   catEl.style.transform = 'translate('+(cat.x-32)+'px,'+(cat.y-32)+'px)';
+   lureEl.style.transform = 'translate('+(lure.x-25)+'px,'+(lure.y-25)+'px)';
    raf = requestAnimationFrame(frame);
   }
   raf = requestAnimationFrame(frame);
