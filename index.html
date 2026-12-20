@@ -350,60 +350,58 @@ const svg = id => '<svg viewBox="0 0 32 32" aria-hidden="true">' + svgI(id) + '<
 const OBJ = {
 string:{n:'String'}, bell:{n:'Bell'}, camera:{n:'Camera'}, tuna:{n:'Tuna'}, battery:{n:'Battery'}, deadphone:{n:'Dead phone'}, balloons:{n:'Balloons'}, box:{n:'Cardboard box'},
 feather:{n:'Feather'}, mirror:{n:'Mirror'}, wheels:{n:'Wheels'}, blanket:{n:'Space blanket'},
-// act 1: find him
-tripwire:{n:'Tripwire bell',inv:1,st:1,t:'Rings when something trips over it. Something smug.'},
+// act 1: find him. Each first idea makes a step; the cat says what it's missing.
+tripwire:{n:'Tripwire bell',inv:1,st:1,t:'Rings when something trips over it.',dep:"It rings. You hear it. You still can't see me."},
 detector:{n:'Cat detector',inv:1,st:1,fin:1,t:'Hears him trip, then photographs him looking guilty.'},
-warmtuna:{n:'Warm tuna',inv:1,st:1,t:'Battery-heated tuna. The smell is now a weapon.'},
-baitcam:{n:'Bait cam',inv:1,st:1,fin:1,t:'The smell brings him in. The camera does the rest.'},
-phone:{n:'Working phone',inv:1,st:1,t:'It lives. Mostly.'},
-satellite:{n:'Homemade satellite',inv:1,st:1,fin:1,t:'A phone on balloons. NASA is furious.'},
-noisycam:{n:'Noisy camera',inv:1,st:1,t:'A camera that dings at everything.',dep:"It dings at everything, including you. Something has to trip it."},
-tunaphoto:{n:'Photo of tuna',inv:1,st:1,t:'A lovely photo. Zero smell.',dep:"A picture of tuna? I can't smell a picture. Cold tuna's boring anyway."},
+baitbox:{n:'Bait box',inv:1,st:1,t:'A box with tuna in it. Classic.',dep:"I'd eat the tuna and leave. You'd never see me, and I'd never stay."},
+tunacam:{n:'Tuna cam',inv:1,st:1,t:'A camera staring at an open tin of tuna.',dep:"I'd grab the tuna and vanish. Give me somewhere cozy to sit and eat."},
+baitcam:{n:'Bait cam',inv:1,st:1,fin:1,t:'He sits down to eat. The camera sees everything.'},
+phone:{n:'Working phone',inv:1,st:1,t:'It lives. Mostly.',dep:"It's a phone. Call me. I won't answer. Maybe get it up high."},
 ballooncam:{n:'Balloon camera',inv:1,st:1,t:'Aerial photos nobody can see.',dep:"Lovely photos up there. Which you can't see. No screen, genius."},
-schrophone:{n:"Schrödinger's phone",inv:1,st:1,t:'A phone in a box. Both working and not working until you check.',dep:"It's both working and broken. Mostly broken. Give it some power."},
-// act 2: lure him
-wand:{n:'Feather wand',inv:1,st:2,t:"Twitches like it's alive. Irresistible."},
-lure:{n:'Flying lure',inv:1,st:2,fin:1,t:'A feather that floats just out of reach.'},
+satellite:{n:'Homemade satellite',inv:1,st:1,fin:1,t:'A phone on balloons, streaming live. NASA is furious.'},
+schrophone:{n:"Schrödinger's phone",inv:1,st:1,t:'Both working and broken until you check.',dep:"It's both working and broken. Mostly broken. Give it some power."},
+// act 2: lure him out from behind the moon
+wand:{n:'Feather wand',inv:1,st:2,t:"Twitches like it's alive.",dep:"You'd have to walk over and wave it. I'm behind a moon. Make it come to me."},
+floatfeather:{n:'Floating feather',inv:1,st:2,t:'Feather plus balloons. Held with what?',dep:"It floated away. Nothing was holding it."},
+lure:{n:'Flying lure',inv:1,st:2,fin:1,t:'Floats over and dangles just out of reach.'},
 teaser:{n:'Red dot',inv:1,st:2,fin:1,t:'Phone light off a mirror. Every cat\'s nemesis.'},
-tunaline:{n:'Tuna on a string',inv:1,st:2,t:'Dangling fish. Classy.'},
+fishline:{n:'Tuna on a string',inv:1,st:2,t:'Dangling fish.',dep:"Dangling tuna. I'm not coming over to get it. Float it to me. Or put it online."},
 catfish:{n:'Catfish',inv:1,st:2,fin:1,t:'A fake dating profile for a very attractive tuna.'},
-floatfeather:{n:'Floating feather',inv:1,st:2,t:'Feather plus balloons. Holding it with what?',dep:"It floated away. Nothing was holding it."},
-flyfish:{n:'Flying fish',inv:1,st:2,t:'Tuna, airborne. Suspicious.',dep:"A flying fish? Obvious trap. Make it twitch like it's alive."},
 // act 3: bring him home
-cozy:{n:'Cozy box',inv:1,st:3,t:'A box lined with his own blanket. Smells like home.'},
-baited:{n:'Baited cozy box',inv:1,st:3,fin:1,t:'Home smell, tuna, a door. Classic.'},
-cart:{n:'Box car',inv:1,st:3,t:'A cardboard car. Needs a passenger incentive.',dep:"An empty car. Why would I get in? What's in it for me?"},
+cozybox:{n:'Cozy box',inv:1,st:3,t:'A box lined with his own blanket.',dep:"Comfy. Empty. Why would I go in?"},
+cozytrap:{n:'Cozy trap',inv:1,st:3,fin:1,t:'Smells like home, has tuna. He was never going to resist.'},
+cart:{n:'Box car',inv:1,st:3,t:'A cardboard car.',dep:"An empty car. What's in it for me?"},
 taxi:{n:'Cat taxi',inv:1,st:3,fin:1,t:'Tuna in the back seat. He gets in, you drive.'},
-boxbox:{n:'Box in a box',inv:1,st:3,t:'He can be inside and outside at the same time.',dep:"Two boxes. Nice. Not enough. Make it go on forever."},
-infinity:{n:'Infinity box',inv:1,st:3,fin:1,t:'Mirrors inside. Infinite boxes. No cat can resist.'},
-tunabox:{n:'Tuna box',inv:1,st:3,t:'A box with tuna. Smells like a trap.',dep:"I'd eat the tuna and leave. It needs to feel like home."}
+featherbox:{n:'Feather in a box',inv:1,st:3,t:'A feather lying in a box.',dep:"A feather just lying there? Boring. Make it dance."},
+playhouse:{n:'Playhouse',inv:1,st:3,fin:1,t:'A box with a toy twitching inside. Deeply unfair.'}
 };
 const INVENTIONS = Object.keys(OBJ).filter(k => OBJ[k].inv);
 const START = ['string','bell','camera','tuna','battery','deadphone','balloons','box'];
 const UNLOCK = {2:['feather','mirror'], 3:['wheels','blanket']};
 const key = (a,b) => [a,b].sort().join('+');
 const R = {}, MADE = {};
-// [a, b, result, earliest act it works in]. Obvious ideas make decoys; one clever step makes the real thing.
-[['string','bell','tripwire'],['tripwire','camera','detector'],['bell','camera','noisycam'],['noisycam','string','detector'],
- ['battery','tuna','warmtuna'],['warmtuna','camera','baitcam'],['tuna','camera','tunaphoto'],['tunaphoto','battery','baitcam'],
+// [a, b, result, earliest act]. The first recipe listed for each result is the one hints name.
+[['string','bell','tripwire'],['tripwire','camera','detector'],
+ ['tuna','box','baitbox'],['baitbox','camera','baitcam'],['tuna','camera','tunacam'],['tunacam','box','baitcam'],
  ['battery','deadphone','phone'],['phone','balloons','satellite'],['camera','balloons','ballooncam'],['ballooncam','phone','satellite'],
  ['deadphone','box','schrophone'],['schrophone','battery','phone'],
  ['feather','string','wand',2],['wand','balloons','lure'],['feather','balloons','floatfeather',2],['floatfeather','string','lure'],
- ['mirror','phone','teaser',2],['tuna','string','tunaline',2],['tunaline','phone','catfish'],['tuna','balloons','flyfish',2],['flyfish','string','lure'],
- ['box','blanket','cozy',3],['cozy','tuna','baited'],['tuna','box','tunabox',3],['tunabox','blanket','baited'],
- ['wheels','box','cart',3],['cart','tuna','taxi'],['box','box','boxbox',3],['boxbox','mirror','infinity']
+ ['mirror','phone','teaser',2],['tuna','string','fishline',2],['fishline','phone','catfish'],['fishline','balloons','lure'],
+ ['box','blanket','cozybox',3],['cozybox','tuna','cozytrap'],['baitbox','blanket','cozytrap',3],
+ ['wheels','box','cart',3],['cart','tuna','taxi'],['cart','baitbox','taxi'],
+ ['wand','box','playhouse',3],['feather','box','featherbox',3],['featherbox','string','playhouse']
 ].forEach(([a,b,o,m]) => { R[key(a,b)] = {o, m: m||1}; if(!MADE[o]) MADE[o] = [a,b]; });
 const svgI = id => ICON[id] || (MADE[id] ? '<g transform="translate(0 2) scale(.6)">'+svgI(MADE[id][0])+'</g><g transform="translate(13 12) scale(.6)">'+svgI(MADE[id][1])+'</g>' : '');
 
 const NEAR = {};
-[['string','camera','detector',"A camera on a string. Close to clever. It's missing a noise."],
+[['string','camera','detector',"A camera on a string. It needs to know when I walk past. Something that rings."],
+ ['deadphone','balloons','satellite',"A dead phone in the sky. Still dead."],
  ['deadphone','camera','satellite',"That phone could be useful. If it were alive."],
- ['tuna','phone','catfish',"A phone and a fish. You're onto something weird. It needs to dangle."],
- ['mirror','battery','teaser',"A mirror needs a light to bounce. Batteries don't glow."],
- ['mirror','camera','teaser',"A flash off a mirror. Close. You need a light that stays on."],
- ['wheels','tuna','taxi',"Tuna on wheels? Close. Where would I sit?"],
- ['mirror','box','infinity',"A mirror in one box. One box isn't enough for me."],
- ['blanket','tuna','baited',"A tuna burrito. It needs walls."]].forEach(([a,b,t,l]) => NEAR[key(a,b)] = [t,l]);
+ ['tuna','phone','catfish',"A phone and a fish. Weird. It needs to dangle first."],
+ ['mirror','battery','teaser',"A mirror needs a light to bounce. Batteries don't glow on their own."],
+ ['mirror','camera','teaser',"A flash off a mirror. One flash. I need a light that stays on."],
+ ['wheels','tuna','taxi',"Tuna on wheels? Where would I sit?"],
+ ['blanket','tuna','cozytrap',"A tuna burrito. It needs walls."]].forEach(([a,b,t,l]) => NEAR[key(a,b)] = [t,l]);
 
 const QUIP = {};
 [['tuna','tuna',"That's just more tuna. I respect it."],['string','mirror',"You've invented a very sad necklace."],
@@ -413,7 +411,8 @@ const QUIP = {};
  ['wheels','wheels',"A cart with no cart."],['balloons','balloons',"Party's over. You still haven't found me."],
  ['bell','tuna',"Dinner bell. I'm not a dog."],['feather','tuna',"A tuna with a hat. Fashion."],
  ['battery','camera',"A very charged camera. Still can't see me."],['blanket','blanket',"That's my cape. Both of them. Give them back."],
- ['deadphone','deadphone',"Two dead phones. A tiny graveyard."],['string','string',"Longer string. Same problem."]].forEach(([a,b,l]) => QUIP[key(a,b)] = l);
+ ['deadphone','deadphone',"Two dead phones. A tiny graveyard."],['string','string',"Longer string. Same problem."],
+ ['box','box',"A bigger box. Flattering, but I already have one."],['tuna','battery',"Electric tuna. Absolutely not."]].forEach(([a,b,l]) => QUIP[key(a,b)] = l);
 const POOL = ["Interesting. Wrong, but interesting.","That's not an invention, that's a pile.","Bold. Incorrect, but bold.",
 "Do it again. I wasn't watching.","Somewhere a physicist just sighed.","I've seen better engineering in a litter box.",
 "That combination exists in no universe. I checked. All of them.","You were both right and wrong until I looked. I looked. Wrong.",
@@ -421,17 +420,17 @@ const POOL = ["Interesting. Wrong, but interesting.","That's not an invention, t
 "Scientists everywhere are confused. Mostly by you.","Fascinating. Try again."];
 
 const HINTS = {
-1:["You'll never find me. Unless you could hear me, see me or smell me. Which you can't.",
-   "Cold tuna is boring. Warm tuna, though... no. Forget I said that.",
-   "A bell is just a bell until something trips it. And a phone is a brick without power."],
-2:["I'm far too sophisticated to chase things. Mostly.",
-   "Things on strings twitch like they're alive. Things that float are hard to ignore. Irrelevant facts.",
-   "Small dots of light? Don't. And I'd never fall for a fake dating profile. Never."],
+1:["You'll never find me. Unless you could hear me, smell me, or spot me from above. Which you can't.",
+   "Something that rings when I trip over it. A snack I'd sit down to eat. A phone that actually works. Not that I'm helping.",
+   "Whatever you build, you'd still need to SEE me. Cameras exist. Ugh."],
+2:["I'm hiding behind a moon. I don't go to things. Things come to me.",
+   "Things on strings twitch like they're alive. Things tied to balloons float. Irrelevant facts.",
+   "Small dots of light? Don't. And I would never fall for a fake dating profile. Never."],
 3:["Nothing can hold me. Except boxes. Present company included.",
-   "A box that smells like home is hard to resist. So is a box that goes vroom.",
-   "A box inside a box, lined with mirrors? That's basically heaven. Don't build it."]
+   "I'll get into a box that's comfy and has tuna. Or a box that goes vroom and has tuna. Tuna is a theme.",
+   "Or a box with a toy twitching inside. That one's just unfair."]
 };
-const ROUTES = {1:[['tripwire','detector'],['warmtuna','baitcam'],['phone','satellite']], 2:[['wand','lure'],['phone','teaser'],['tunaline','catfish']], 3:[['cozy','baited'],['cart','taxi'],['boxbox','infinity']]};
+const ROUTES = {1:[['tripwire','detector'],['baitbox','baitcam'],['phone','satellite']], 2:[['wand','lure'],['phone','teaser'],['fishline','catfish']], 3:[['cozybox','cozytrap'],['cart','taxi'],['wand','playhouse']]};
 function explicitHint(){
  const rs = ROUTES[S.stage], has = id => S.found.includes(id);
  const done = rs.find(r => has(r[1]));
@@ -658,7 +657,7 @@ function chase(id){
 
 // ---------- act 1: flashlight hunt ----------
 function hunt(id){
- const intro = {detector:"Your detector picked up movement in the space junkyard. Then the lights went out.", baitcam:"The smell worked. Something is sniffing around the space junkyard. The lights just went out.", satellite:"Your satellite spotted him in the space junkyard. Then he cut the lights."}[id];
+ const intro = {detector:"Your detector picked up movement in the space junkyard. Then the lights went out.", baitcam:"The bait worked. Something is eating tuna in the space junkyard. Then the lights went out.", satellite:"Your satellite spotted him in the space junkyard. Then he cut the lights."}[id];
  dialogue([['MC', intro],['MC',"Drag to shine your light. He only moves when you're not looking at him. Keep your light on the real one to catch him."],['MC',"Careful. He brought quantum duplicates."],['CAT',"Spooky. I love it."]], () => {
   const W = innerWidth, H = innerHeight, top = 120;
   const G = document.createElement('div'); G.id = 'hunt';
@@ -863,6 +862,7 @@ $('modal').addEventListener('click', e => { if(e.target.id === 'modal' && !$('mo
 function start(d){
  const got = (d && d.v===1) ? d : loadLocal();
  if(got) S = Object.assign(fresh(), got);
+ S.found = S.found.filter(id => OBJ[id]); S.order = S.order.filter(id => OBJ[id]); START.forEach(id => { if(!S.order.includes(id)) S.order.unshift(id); }); S.slots = S.slots.map(id => OBJ[id] ? id : null); Object.keys(S.how).forEach(id => { if(!OBJ[id]) delete S.how[id]; });
  if(S.phase === 'game'){ showGame(); say("Back already? I missed you. Not really."); }
  else if(S.phase === 'end' || S.phase === 'done'){ $('s-title').hidden = true; $('s-end').hidden = false; S.phase==='done' ? finale() : showPoster(); }
 }
