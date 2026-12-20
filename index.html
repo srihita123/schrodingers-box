@@ -841,8 +841,9 @@ function showPoster(){
 }
 function finale(){
  S.phase = 'done'; save(); sfx('win');
- $('posterBox').innerHTML = '<div class="finale"><h2>RED DEAD REDEMPTION</h2><div class="plus2">+ UNDEAD NIGHTMARE</div><div class="xmas">Merry Christmas, cowboy!</div><p>Your bounty is waiting under the tree.</p><button type="button" class="again" id="again">Play again</button></div>';
+ $('posterBox').innerHTML = '<div class="finale"><h2>RED DEAD REDEMPTION</h2><div class="plus2">+ UNDEAD NIGHTMARE</div><div class="xmas">Merry Christmas, cowboy!</div><p>Your bounty is waiting under the tree.</p><button type="button" class="again" id="again">Play again</button>'+(location.hash === '#playtest' ? '<button type="button" class="again" id="endLog">Playtest log</button>' : '')+'</div>';
  $('again').onclick = restart;
+ if($('endLog')) $('endLog').onclick = showLog;
 }
 
 // ---------- menus ----------
@@ -903,6 +904,7 @@ $('deploy').onclick = deploy;
 $('clear').onclick = () => { S.slots = [null,null]; renderSlots(); save(); };
 $('hintBtn').onclick = () => { lastTap = Date.now(); S.hb = (S.hb||0) + 1; L('hint tap', 'tap ' + S.hb + (S.hb > 3 ? ' (named ingredients)' : '')); say(S.hb <= 3 ? HINTS[S.stage][S.hb-1] : explicitHint()); hintNote(); save(); };
 $('jBtn').onclick = journal;
+let tapsN = 0, tapsT = 0; $('prog').addEventListener('click', () => { const n = Date.now(); tapsN = n - tapsT < 600 ? tapsN + 1 : 1; tapsT = n; if(tapsN >= 5){ tapsN = 0; showLog(); } });
 $('pilot').onclick = () => { lastTap = Date.now(); sfx('near'); say(POKES[pokeN++ % POKES.length]); };
 $('mBtn').onclick = menu;
 $('modal').addEventListener('click', e => { if(e.target.id === 'modal' && !$('modalSheet').querySelector('.choice, #okFound, #rYes')) closeModal(); });
