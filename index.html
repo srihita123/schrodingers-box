@@ -310,6 +310,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-o
 .choice:disabled{opacity:.4;text-decoration:line-through}
 .wipe{position:fixed;inset:0;z-index:45;pointer-events:none;background:linear-gradient(90deg,transparent 0,#f6e6cf 30%,#f6e6cf 70%,transparent 100%);transform:translateX(-110%);animation:wipe 1.2s ease-in-out forwards}
 @keyframes wipe{to{transform:translateX(110%)}}
+.lgl{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.lg{display:grid;grid-template-columns:3.2em 2.2em 7.5em minmax(0,1fr);gap:6px;padding:6px 8px;background:var(--raise);border-radius:8px}
+.lg span{color:var(--mute)}
+#lgTxt{width:100%;min-height:140px;background:var(--raise);color:var(--ink);border:1px solid var(--line);border-radius:10px;font:12px/1.4 Inter,sans-serif}
 </style>
 <div class="veil" id="dlg" hidden><div class="sheet" id="dlgSheet" role="button" tabindex="0" aria-label="Next line"><div class="who" id="dlgWho"></div><div class="line" id="dlgLine"></div><div class="tapnext"><button type="button" id="dlgSkip" class="skip">Skip</button><span>Tap to continue</span></div></div></div>
 <div class="veil modal" id="modal" hidden><div class="sheet" id="modalSheet"></div></div>
@@ -373,7 +377,17 @@ cozytrap:{n:'Cozy trap',inv:1,st:3,fin:1,t:'Smells like home, has tuna. He was n
 cart:{n:'Box car',inv:1,st:3,t:'A cardboard car.',dep:"An empty car. What's in it for me?"},
 taxi:{n:'Cat taxi',inv:1,st:3,fin:1,t:'Tuna in the back seat. He gets in, you drive.'},
 featherbox:{n:'Feather in a box',inv:1,st:3,t:'A feather lying in a box.',dep:"A feather just lying there? Boring. Make it dance."},
-playhouse:{n:'Playhouse',inv:1,st:3,fin:1,t:'A box with a toy twitching inside. Deeply unfair.'}
+playhouse:{n:'Playhouse',inv:1,st:3,fin:1,t:'A box with a toy twitching inside. Deeply unfair.'},
+dinnerbell:{n:'Dinner bell',inv:1,st:1,t:'Ding. Dinner is served.',dep:"Ding! Dinner! I come running, eat, and leave before you look. Shame nobody was watching."},
+jinglewand:{n:'Jingle wand',inv:1,st:2,t:'A feather wand that jingles. Every cat toy ever.',dep:"Jingly. Twitchy. Still over there, and I'm behind a moon. Make it come to me."},
+disco:{n:'Disco ball',inv:1,st:2,t:'Mirror on balloons. Very festive.',dep:"Pretty. It's pitch dark behind a moon, though. Needs a light."},
+carrybox:{n:'Carry box',inv:1,st:3,t:'A box with a string handle.',dep:"A handle. Great. Now give me a reason to get in."},
+doorbell:{n:'Doorbell box',inv:1,st:3,t:'A box with a bell on it.',dep:"A box with a doorbell. I'd ring it and run. Obviously."},
+cozycar:{n:'Cozy box car',inv:1,st:3,t:'A blanket-lined car. First class.',dep:"Comfy, and it drives. Still nothing in it for me."},
+luxtaxi:{n:'Luxury cat taxi',inv:1,st:3,fin:1,t:'Heated seats, his own blanket, tuna service. He tips.'},
+alarmbox:{n:'Alarmed bait box',inv:1,st:1,t:'Rings whenever someone eats the tuna.',dep:"It rings while I eat. Lovely dinner music. You still can't see me."},
+phonecam:{n:'Phone with a camera',inv:1,st:1,t:'Two cameras. Very well documented ground.',dep:"Two cameras, both on the ground. I'm not on the ground."},
+fishwand:{n:'Tuna wand',inv:1,st:2,t:'Twitchy tuna on a stick.',dep:"Twitchy tuna. Delicious. Still over there. Make it come to me."}
 };
 const INVENTIONS = Object.keys(OBJ).filter(k => OBJ[k].inv);
 const START = ['string','bell','camera','tuna','battery','deadphone','balloons','box'];
@@ -389,7 +403,14 @@ const R = {}, MADE = {};
  ['mirror','phone','teaser',2],['tuna','string','fishline',2],['fishline','phone','catfish'],['fishline','balloons','lure'],
  ['box','blanket','cozybox',3],['cozybox','tuna','cozytrap'],['baitbox','blanket','cozytrap',3],
  ['wheels','box','cart',3],['cart','tuna','taxi'],['cart','baitbox','taxi'],
- ['wand','box','playhouse',3],['feather','box','featherbox',3],['featherbox','string','playhouse']
+ ['wand','box','playhouse',3],
+ ['cozybox','wheels','cozycar',3],['cart','blanket','cozycar',3],['cozybox','cart','cozycar'],['cozycar','tuna','luxtaxi'],['cozytrap','wheels','luxtaxi'],['cozytrap','cart','luxtaxi'],['taxi','blanket','luxtaxi'],['cozycar','baitbox','luxtaxi'],
+ ['baitbox','wheels','taxi',3],
+ ['bell','tuna','dinnerbell'],['dinnerbell','camera','baitcam'],['dinnerbell','box','baitbox'],
+ ['bell','wand','jinglewand',2],['jinglewand','balloons','lure'],['mirror','balloons','disco',2],['disco','phone','teaser'],['mirror','phonecam','teaser',2],
+ ['box','string','carrybox',3],['carrybox','tuna','cozytrap'],['carrybox','blanket','cozybox'],['cart','wand','playhouse'],['box','bell','doorbell',3],['wand','cozybox','playhouse'],['featherbox','wand','playhouse'],
+ ['tripwire','baitbox','alarmbox'],['alarmbox','camera','baitcam'],['tunacam','tripwire','detector'],['phone','camera','phonecam'],['phonecam','balloons','satellite'],
+ ['wand','fishline','fishwand',2],['fishwand','balloons','lure'],['mirror','satellite','teaser',2],['fishline','satellite','catfish'],['feather','box','featherbox',3],['featherbox','string','playhouse']
 ].forEach(([a,b,o,m]) => { R[key(a,b)] = {o, m: m||1}; if(!MADE[o]) MADE[o] = [a,b]; });
 const svgI = id => ICON[id] || (MADE[id] ? '<g transform="translate(0 2) scale(.6)">'+svgI(MADE[id][0])+'</g><g transform="translate(13 12) scale(.6)">'+svgI(MADE[id][1])+'</g>' : '');
 
@@ -409,7 +430,7 @@ const QUIP = {};
  ['balloons','box',"Cute. Mine has rockets."],['battery','bell',"Now it rings forever. Who is this for?"],
  ['feather','feather',"Congratulations, you've built half a bird."],['mirror','mirror',"An infinite hallway of your mistakes."],
  ['wheels','wheels',"A cart with no cart."],['balloons','balloons',"Party's over. You still haven't found me."],
- ['bell','tuna',"Dinner bell. I'm not a dog."],['feather','tuna',"A tuna with a hat. Fashion."],
+ ['feather','tuna',"A tuna with a hat. Fashion."],
  ['battery','camera',"A very charged camera. Still can't see me."],['blanket','blanket',"That's my cape. Both of them. Give them back."],
  ['deadphone','deadphone',"Two dead phones. A tiny graveyard."],['string','string',"Longer string. Same problem."],
  ['box','box',"A bigger box. Flattering, but I already have one."],['tuna','battery',"Electric tuna. Absolutely not."]].forEach(([a,b,l]) => QUIP[key(a,b)] = l);
@@ -448,7 +469,7 @@ const MISSION = {
 };
 
 // ---------- state ----------
-const fresh = () => ({v:1,streak:0,name:'',phase:'title',stage:1,found:[],how:{},order:START.slice(),slots:[null,null],used:[],spec:[],pr:{},muted:false,cleared:[]});
+const fresh = () => ({v:1,streak:0,t0:0,name:'',phase:'title',stage:1,found:[],how:{},order:START.slice(),slots:[null,null],used:[],spec:[],pr:{},muted:false,cleared:[]});
 let S = fresh();
 const SK = 'sbox-v1';
 function save(){ try{ localStorage.setItem(SK, JSON.stringify(S)); }catch(e){} }
@@ -458,6 +479,31 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nm = id => (id==='tuna' && S.pr.rename) ? 'Definitely Not Tuna' : OBJ[id].n;
 let lastProgress = Date.now(), lastTap = Date.now(), hintLevel = 0, busy = false;
+
+// ---------- playtest recorder (view with #playtest on the address) ----------
+const LK = 'sbox-log-v1';
+let LOG = []; try{ LOG = JSON.parse(localStorage.getItem(LK)||'[]'); }catch(e){ LOG = []; }
+function L(k, d){
+ if(!S.t0) S.t0 = Date.now();
+ LOG.push({t: Math.round((Date.now()-S.t0)/1000), a: S.stage, k, d: d||''});
+ if(LOG.length > 1500) LOG.shift();
+ try{ localStorage.setItem(LK, JSON.stringify(LOG)); }catch(e){}
+}
+const mmss = t => Math.floor(t/60) + ':' + String(t%60).padStart(2,'0');
+function logText(){ return LOG.map(e => mmss(e.t) + '  Act ' + e.a + '  ' + e.k + (e.d ? ': ' + e.d : '')).join('\n'); }
+function showLog(){
+ const runs = []; LOG.forEach(e => { if(e.k === 'new run' || !runs.length) runs.push([]); runs[runs.length-1].push(e); });
+ const cur = runs[runs.length-1] || [];
+ const c = k => cur.filter(e => e.k === k).length;
+ const acts = cur.filter(e => e.k === 'act cleared').map(e => e.d + ' at ' + mmss(e.t)).join(', ') || 'none yet';
+ const rows = cur.slice().reverse().map(e => '<div class="lg"><span>'+mmss(e.t)+'</span><span>A'+e.a+'</span><b>'+esc(e.k)+'</b><span>'+esc(e.d)+'</span></div>').join('');
+ modal('<h3>Playtest log</h3><p>Latest run · '+(cur.length?mmss(cur[cur.length-1].t):'0:00')+' played · '+c('made')+' made · '+(c('failed')+c('close')+c('too early')+c('already made'))+' misses · '+(c('hint tap')+c('auto hint'))+' hints · acts: '+esc(acts)+'</p><div class="row2"><button class="btn" type="button" id="lgCopy">Copy log</button><button class="btn ghost" type="button" id="lgClose">Close</button></div><p id="lgMsg" class="retort"></p><div class="lgl">'+(rows||'<p>Nothing recorded yet.</p>')+'</div><textarea id="lgTxt" readonly hidden></textarea><button class="btn ghost" type="button" id="lgClear">Clear all logs</button>');
+ $('lgClose').onclick = closeModal;
+ $('lgClear').onclick = () => { LOG = []; try{ localStorage.removeItem(LK); }catch(e){} showLog(); };
+ $('lgCopy').onclick = () => { const t = logText(); const ok = () => $('lgMsg').textContent = 'Copied. Paste it into the chat.';
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, fb); else fb();
+  function fb(){ const ta = $('lgTxt'); ta.hidden = false; ta.value = t; ta.select(); try{ document.execCommand('copy'); ok(); }catch(e){ $('lgMsg').textContent = 'Select the text below and copy it.'; } } };
+}
 
 // ---------- audio ----------
 let AC = null;
@@ -549,15 +595,16 @@ function pickPool(){
 }
 function combine(){
  const [a,b] = S.slots; if(!a || !b) return; lastTap = Date.now();
- const k = key(a,b), rec = R[k], out = rec && rec.o;
+ const k = key(a,b), rec = R[k], out = rec && rec.o, pair = nm(a) + ' + ' + nm(b);
  S.slots = [null,null];
- if(rec && rec.m > S.stage && !S.found.includes(out)){ sfx('near'); say("Ooh, good thinking. Too early, though. Hold that thought."); renderSlots(); save(); return; }
+ if(rec && rec.m > S.stage && !S.found.includes(out)){ L('too early', pair); sfx('near'); say("Ooh, good thinking. Too early, though. Hold that thought."); renderSlots(); save(); return; }
  if(out){
-  if(S.found.includes(out)){ sfx('fail'); say("You already made that. I remember. I remember everything."); renderSlots(); save(); return; }
-  discover(out, a, b); return;
+  if(S.found.includes(out)){ L('already made', pair + ' → ' + OBJ[out].n); sfx('fail'); say("You already made that. I remember. I remember everything."); renderSlots(); save(); return; }
+  L('made', pair + ' → ' + OBJ[out].n); discover(out, a, b); return;
  }
  S.streak = (S.streak||0) + 1; S.ft = (S.ft||0) + 1;
- if(S.streak >= 5){ S.streak = 0; sfx('near'); if(hintLevel >= 3) say(explicitHint()); else { hintLevel++; say(HINTS[S.stage][hintLevel-1]); } renderSlots(); save(); return; }
+ const nr = NEAR[k]; L(nr && OBJ[nr[0]].st === S.stage && !S.found.includes(nr[0]) ? 'close' : 'failed', pair);
+ if(S.streak >= 5){ S.streak = 0; L('auto hint', 'after 5 misses in a row'); sfx('near'); if(hintLevel >= 3) say(explicitHint()); else { hintLevel++; say(HINTS[S.stage][hintLevel-1]); } renderSlots(); save(); return; }
  const near = NEAR[k];
  if(near && OBJ[near[0]].st === S.stage && !S.found.includes(near[0])){ sfx('near'); say(near[1]); renderSlots(); save(); return; }
  sfx('fail');
@@ -589,6 +636,7 @@ function afterDiscover(id){
 function deploy(){
  const id = S.slots[0] || S.slots[1]; if(!id || (S.slots[0] && S.slots[1])) return; lastTap = Date.now();
  const o = OBJ[id];
+ L('deploy', nm(id) + (o.fin && o.st === S.stage ? ' (worked)' : ' (did not work)'));
  if(!o.inv){ sfx('fail'); say("You're deploying a " + nm(id).toLowerCase() + ". Raw. Unmodified. Bold."); return; }
  if(!o.fin){ sfx('fail'); say(o.dep || "Half an idea. Finish it."); return; }
  if(o.st > S.stage){ sfx('fail'); say("Wrong tool. That's for later. Planning ahead? Adorable."); return; }
@@ -645,7 +693,7 @@ function chase(id){
     const inside = dist(cat,{x:rx,y:ry}) < rr-14;
     held = inside ? held + dt : Math.max(0, held - dt*0.6);
     $('cRing').classList.toggle('hot', inside); $('cBar').style.width = Math.min(100, held/2.5*100) + '%';
-    if(held >= 2.5 && !done){ done = true; cancelAnimationFrame(raf); bubble(A, cat.x, cat.y-40, "I was going this way anyway."); sfx('win'); setTimeout(() => { A.remove(); clearStage(2); }, 1300); return; }
+    if(held >= 2.5 && !done){ done = true; L('chase', 'led him into the circle'); cancelAnimationFrame(raf); bubble(A, cat.x, cat.y-40, "I was going this way anyway."); sfx('win'); setTimeout(() => { A.remove(); clearStage(2); }, 1300); return; }
    }
    catEl.style.transform = 'translate('+(cat.x-36)+'px,'+(cat.y-36)+'px)';
    lureEl.style.transform = 'translate('+(lure.x-27)+'px,'+(lure.y-27)+'px)';
@@ -691,7 +739,7 @@ function hunt(id){
     if(c.real){
      if(lit){ c.obs += dt; ringOn = true; ring.style.transform = 'translate('+(c.x-40)+'px,'+(c.y-40)+'px)'; ring.style.background = 'conic-gradient(#ffd25a '+(c.obs/1.3*360)+'deg, transparent 0)';
       if(c.obs >= 1.3 && !over){
-       over = true; sfx('win');
+       over = true; sfx('win'); L('hunt', 'caught him, round ' + (round+1));
        if(round === 0){ help("Okay, you saw me. Try to grab me and one kick I'll give you."); setTimeout(() => { round = 1; over = false; setup(); help('Find him again. Smaller light this time.'); }, 1400); }
        else { help("Fine. FINE. You found me."); setTimeout(() => { cancelAnimationFrame(raf); G.remove(); clearStage(1); }, 1400); return; }
       }
@@ -701,7 +749,7 @@ function hunt(id){
       if(talkT <= 0){ const d = dist(c, beam); help(d < R+120 ? ['Warmer.','Getting warmer. Unfortunately.','Close. Not close enough.'][Math.floor(Math.random()*3)] : ['Cold. Very cold.','Brr. Nowhere near.','Are you even looking?'][Math.floor(Math.random()*3)]); talkT = 2.6; }
      }
     } else if(lit){ c.obs += dt; c.el.style.opacity = 1 - c.obs/0.9*0.6;
-     if(c.obs >= 0.9){ c.alive = false; c.el.classList.add('poof'); sfx('fail'); help(['Quantum duplicate. Rude.','That was a copy. The real me moved.','Wrong cat. I just teleported, by the way.'][Math.floor(Math.random()*3)]); talkT = 2.2; glint(real); place(real, spot(beam)); }
+     if(c.obs >= 0.9){ c.alive = false; L('hunt', 'lit a duplicate'); c.el.classList.add('poof'); sfx('fail'); help(['Quantum duplicate. Rude.','That was a copy. The real me moved.','Wrong cat. I just teleported, by the way.'][Math.floor(Math.random()*3)]); talkT = 2.2; glint(real); place(real, spot(beam)); }
     } else { c.obs = Math.max(0, c.obs - dt); c.el.style.opacity = 1; }
    });
    ring.style.opacity = ringOn ? 1 : 0;
@@ -742,9 +790,9 @@ function talk(id){
    $('tOpts').innerHTML = sh.map((o,k) => '<button type="button" class="choice" data-k="'+k+'">'+esc(o[0])+'</button>').join('');
    $('tOpts').querySelectorAll('.choice').forEach(b => b.onclick = () => {
     const o = sh[+b.dataset.k];
-    if(o[1]){ sfx('near'); $('tSay').textContent = o[2]; smug -= 25; $('tSmug').style.width = smug + '%'; $('tOpts').innerHTML = '';
+    if(o[1]){ L('talk', 'right: ' + o[0]); sfx('near'); $('tSay').textContent = o[2]; smug -= 25; $('tSmug').style.width = smug + '%'; $('tOpts').innerHTML = '';
      i++; setTimeout(() => { if(i < TALK.length) show(); else { sfx('win'); G.remove(); clearStage(3); } }, i < TALK.length ? 1700 : 2600); }
-    else { sfx('fail'); b.disabled = true; b.classList.add('no'); $('tSay').textContent = o[2]; smug = Math.min(100, smug + 5); $('tSmug').style.width = smug + '%'; }
+    else { L('talk', 'wrong: ' + o[0]); sfx('fail'); b.disabled = true; b.classList.add('no'); $('tSay').textContent = o[2]; smug = Math.min(100, smug + 5); $('tSmug').style.width = smug + '%'; }
    });
   }
   show();
@@ -753,7 +801,7 @@ function talk(id){
 
 // ---------- stages ----------
 function clearStage(st){
- S.cleared.push(st); renderProg(); save();
+ L('act cleared', 'Act ' + st); S.cleared.push(st); renderProg(); save();
  if(st===1){
   dialogue([['CAT',"Okay, you found me. Finding isn't catching."],['SYS','Subject has fled. Debris detected.'],
    ['MC',"He dropped a feather and a mirror on the way out. He still has your present."],
@@ -775,7 +823,7 @@ function clearStage(st){
 
 // ---------- ending ----------
 function ending(){
- S.phase = 'end'; save(); busy = true;
+ L('ending', 'reached the twist'); S.phase = 'end'; save(); busy = true;
  const g = $('s-game'), art = $('art'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
  const words = ['Act ? · C̷a̶p̵t̴u̸r̷e̵d̶','Act 4 · ????','Act ∞ · Dead and alive','Act 1 · Locate the cat'];
  if(!reduce) g.classList.add('glitch');
@@ -808,7 +856,8 @@ function journal(){
  $('jClose').onclick = closeModal;
 }
 function menu(){
- modal('<h3>Menu</h3><div class="row2"><button class="btn ghost" type="button" id="mSound">Sound: '+(S.muted?'off':'on')+'</button><button class="btn ghost" type="button" id="mRestart">Screen wipe</button></div><button class="btn" type="button" id="mClose">Back to the lab</button>');
+ modal('<h3>Menu</h3><div class="row2"><button class="btn ghost" type="button" id="mSound">Sound: '+(S.muted?'off':'on')+'</button><button class="btn ghost" type="button" id="mRestart">Screen wipe</button></div>'+(location.hash === '#playtest' ? '<button class="btn ghost" type="button" id="mLog">Playtest log</button>' : '')+'<button class="btn" type="button" id="mClose">Back to the lab</button>');
+ if($('mLog')) $('mLog').onclick = showLog;
  $('mSound').onclick = () => { S.muted = !S.muted; save(); menu(); };
  $('mRestart').onclick = () => { modal('<h3>U want a screen wipe?</h3><p>It\'ll wipe out your abysmal progress. All of it.</p><div class="row2"><button class="btn ghost" type="button" id="rNo">No thanks</button><button class="btn" type="button" id="rYes">Wipe it</button></div>'); $('rNo').onclick = closeModal; $('rYes').onclick = () => { closeModal(); wipeFx(restart); }; };
  $('mClose').onclick = closeModal;
@@ -824,14 +873,14 @@ setInterval(() => {
  if(S.phase !== 'game' || busy || !$('dlg').hidden || !$('modal').hidden) return;
  const el = (Date.now() - lastProgress)/1000;
  const lvl = el > 200 ? 3 : el > 120 ? 2 : el > 60 ? 1 : 0;
- if(lvl > hintLevel){ hintLevel = lvl; say(HINTS[S.stage][lvl-1]); }
+ if(lvl > hintLevel){ hintLevel = lvl; L('auto hint', 'idle level ' + lvl); say(HINTS[S.stage][lvl-1]); }
  if(!S.pr.idle && Date.now() - lastTap > 60000){ S.pr.idle = 1; save(); say("Are you still there? I'm getting bored of escaping."); }
 }, 1000);
 
 // ---------- events ----------
 $('nameForm').addEventListener('submit', e => {
  e.preventDefault(); ac();
- S.name = ($('nameIn').value.trim() || 'Observer').slice(0,20); S.phase = 'game'; save();
+ S.name = ($('nameIn').value.trim() || 'Observer').slice(0,20); S.phase = 'game'; S.t0 = Date.now(); L('new run', S.name); save();
  $('s-title').hidden = true;
  dialogue([['SYS','Box opened. Observation in progress.'],['SYS','Containment breach. Subject is both inside the box and not inside the box.'],['CAT','Mostly not.'],
   ['MC',"{name}. You were supposed to observe the cat. Not let him out. On Christmas Eve."],
@@ -852,7 +901,7 @@ $('slot1').onclick = () => { if(S.slots[1]){ S.slots[1] = null; renderSlots(); s
 $('combine').onclick = combine;
 $('deploy').onclick = deploy;
 $('clear').onclick = () => { S.slots = [null,null]; renderSlots(); save(); };
-$('hintBtn').onclick = () => { lastTap = Date.now(); S.hb = (S.hb||0) + 1; say(S.hb <= 3 ? HINTS[S.stage][S.hb-1] : explicitHint()); hintNote(); save(); };
+$('hintBtn').onclick = () => { lastTap = Date.now(); S.hb = (S.hb||0) + 1; L('hint tap', 'tap ' + S.hb + (S.hb > 3 ? ' (named ingredients)' : '')); say(S.hb <= 3 ? HINTS[S.stage][S.hb-1] : explicitHint()); hintNote(); save(); };
 $('jBtn').onclick = journal;
 $('pilot').onclick = () => { lastTap = Date.now(); sfx('near'); say(POKES[pokeN++ % POKES.length]); };
 $('mBtn').onclick = menu;
