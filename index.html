@@ -520,22 +520,109 @@ function sfx(k){
  if(k==='static') for(let i=0;i<6;i++) noise(i*.12,.08,.06,1500);
 }
 const mf = m => 440*Math.pow(2,(m-69)/12);
-let musicOn = false;
-function western(){
- const c = ac(); if(!c || S.muted || musicOn) return; musicOn = true;
- const beat = 60/92, t0 = c.currentTime+0.2;
- const A4=69,B4=71,C5=72,D5=74,E5=76,F5=77,G5=79,A5=81,G4=67,E4=64;
- const mel = [[A4,1],[C5,.5],[D5,.5],[E5,2],[G5,.5],[E5,.5],[D5,1],[E5,2],[C5,1],[B4,.5],[A4,.5],[G4,1],[E4,1],[A4,4],
-              [E5,1],[G5,.5],[A5,.5],[G5,2],[E5,.5],[D5,.5],[C5,1],[D5,2],[E5,1],[D5,.5],[C5,.5],[B4,1],[G4,1],[A4,4]];
- const loopLen = 32*beat;
- for(let rep=0; rep<3; rep++){
-  let t = t0 + rep*loopLen;
-  mel.forEach(([m,b]) => { whistle(mf(m), t, b*beat*0.92); t += b*beat; });
-  for(let i=0;i<32;i++){ const bt = t0+rep*loopLen+i*beat; const root = [45,45,40,40,43,43,45,45][Math.floor(i/4)%8]; pluck(mf(root), bt, i%2===0?.16:.09); noise(bt, .05, .05, 2500); noise(bt+beat*.5, .04, .035, 3500); }
- }
+// ---------- music: a small step sequencer, one track per mood ----------
+const MUS = {want:null, cur:null, g:null, bus:null, next:0, step:0, timer:null};
+function impulse(c, sec){ const n = Math.floor(c.sampleRate*sec), b = c.createBuffer(2, n, c.sampleRate); for(let ch=0; ch<2; ch++){ const d = b.getChannelData(ch); for(let i=0;i<n;i++) d[i] = (Math.random()*2-1)*Math.pow(1-i/n, 3); } return b; }
+function bus(){
+ if(MUS.bus) return MUS.bus; const c = AC;
+ const m = c.createGain(), comp = c.createDynamicsCompressor(), conv = c.createConvolver(), wet = c.createGain();
+ m.gain.value = 0.34; conv.buffer = impulse(c, 2.4); wet.gain.value = 0.32;
+ m.connect(comp); m.connect(conv); conv.connect(wet); wet.connect(comp); comp.connect(c.destination);
+ return MUS.bus = m;
 }
-function whistle(f, t, d){ const c = ac(); if(!c) return; const o = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(); o.type='sine'; o.frequency.setValueAtTime(f*0.97, t); o.frequency.linearRampToValueAtTime(f, t+0.06); l.frequency.value = 5.5; lg.gain.value = f*0.008; l.connect(lg).connect(o.frequency); g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(0.13,t+0.05); g.gain.setValueAtTime(0.11,t+Math.max(0.06,d-0.08)); g.gain.linearRampToValueAtTime(0.0001,t+d); o.connect(g).connect(c.destination); o.start(t); l.start(t); o.stop(t+d+0.05); l.stop(t+d+0.05); }
-function pluck(f, t, v){ const c = ac(); if(!c) return; const o = c.createOscillator(), g = c.createGain(); o.type='triangle'; o.frequency.value = f; g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.45); o.connect(g).connect(c.destination); o.start(t); o.stop(t+0.5); }
+function nt(dest, f, t, d, type, vol, att, detune){
+ const c = AC, o = c.createOscillator(), g = c.createGain(); o.type = type || 'sine'; o.frequency.value = f; if(detune) o.detune.value = detune;
+ const a = att || 0.01; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + a); g.gain.setTargetAtTime(0.0001, t + Math.max(a, d*0.6), d*0.25 + 0.02);
+ o.connect(g).connect(dest); o.start(t); o.stop(t + d + 1.2);
+}
+function bellN(dest, f, t, vol){ nt(dest, f, t, 1.4, 'sine', vol, 0.004); nt(dest, f*2.01, t, 0.5, 'sine', vol*0.35, 0.004); nt(dest, f*3.98, t, 0.2, 'sine', vol*0.12, 0.002); }
+function noiseN(dest, t, d, vol, type, freq){
+ const c = AC, b = c.createBuffer(1, Math.max(1, Math.floor(c.sampleRate*d)), c.sampleRate), ch = b.getChannelData(0);
+ for(let i=0;i<ch.length;i++) ch[i] = (Math.random()*2-1)*Math.pow(1-i/ch.length, 2);
+ const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); f.type = type||'highpass'; f.frequency.value = freq||6000; g.gain.value = vol;
+ s.buffer = b; s.connect(f).connect(g).connect(dest); s.start(t);
+}
+function twang(dest, f, t, vol){
+ const c = AC, o = c.createOscillator(), fl = c.createBiquadFilter(), g = c.createGain();
+ o.type = 'sawtooth'; o.frequency.setValueAtTime(f*1.012, t); o.frequency.exponentialRampToValueAtTime(f, t+0.05);
+ fl.type = 'lowpass'; fl.frequency.setValueAtTime(3200, t); fl.frequency.exponentialRampToValueAtTime(500, t+0.4);
+ g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t+0.9);
+ o.connect(fl).connect(g).connect(dest); o.start(t); o.stop(t+1);
+}
+function whistleN(dest, f, t, d){
+ const c = AC, o = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain();
+ o.type = 'sine'; o.frequency.setValueAtTime(f*0.96, t); o.frequency.linearRampToValueAtTime(f, t+0.07);
+ l.frequency.value = 5.5; lg.gain.value = f*0.009; l.connect(lg).connect(o.frequency);
+ g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.16, t+0.06); g.gain.setValueAtTime(0.13, t+Math.max(0.07, d-0.1)); g.gain.linearRampToValueAtTime(0.0001, t+d);
+ o.connect(g).connect(dest); o.start(t); l.start(t); o.stop(t+d+0.05); l.stop(t+d+0.05);
+}
+const LAB_CH = [[48,55,64,71],[45,52,60,67],[41,48,57,64],[43,50,59,64]];
+const CH_MEL = [null,79,null,76,null,74,72,null, 81,null,null,79,76,null,74,null, 72,null,74,null,76,null,79,null, 81,79,76,null,74,null,null,null];
+const W_MEL = (() => { const A4=69,B4=71,C5=72,D5=74,E5=76,G5=79,A5=81,G4=67,E4=64; const m = [[A4,2],[C5,1],[D5,1],[E5,4],[G5,1],[E5,1],[D5,2],[E5,4],[C5,2],[B4,1],[A4,1],[G4,2],[E4,2],[A4,8],[E5,2],[G5,1],[A5,1],[G5,4],[E5,1],[D5,1],[C5,2],[D5,4],[E5,2],[D5,1],[C5,1],[B4,2],[G4,2],[A4,8]]; const out = {}; let p = 0; m.forEach(([n,l]) => { out[p] = [n,l]; p += l; }); return out; })();
+const TRACKS = {
+ lab:{bpm:70, div:2, len:64, play(s, t, g, sp){
+  const ch = LAB_CH[Math.floor(s/16)%4];
+  if(s%16 === 0){ ch.forEach(n => { nt(g, mf(n), t, sp*16, 'sine', 0.035, 1.4); nt(g, mf(n), t, sp*16, 'triangle', 0.012, 1.6, 7); }); nt(g, mf(ch[0]-12), t, sp*15, 'sine', 0.05, 0.3); }
+  if([1,0,1,1,0,1,0,1][s%8]) bellN(g, mf(ch[(s*3 + Math.floor(s/8))%4] + (s%5===0 ? 36 : 24)), t, 0.035);
+  if(s%32 === 0) for(let i=0;i<6;i++) noiseN(g, t + i*0.07, 0.05, 0.03, 'bandpass', 9000);
+ }},
+ hunt:{bpm:62, div:2, len:32, play(s, t, g, sp){
+  if(s%8 === 0 || s%8 === 1){ const c = AC, o = c.createOscillator(), gg = c.createGain(); o.frequency.setValueAtTime(80, t); o.frequency.exponentialRampToValueAtTime(40, t+0.18); gg.gain.setValueAtTime(s%8 ? 0.12 : 0.18, t); gg.gain.exponentialRampToValueAtTime(0.0001, t+0.3); o.connect(gg).connect(g); o.start(t); o.stop(t+0.35); }
+  if(s%32 === 0) [50,51,57].forEach(n => nt(g, mf(n), t, sp*32, 'sine', 0.025, 2.5));
+  if(s%8 === 5 && Math.random() < 0.5) bellN(g, mf([75,74,79,80][Math.floor(Math.random()*4)]), t, 0.03);
+ }},
+ chase:{bpm:132, div:2, len:32, play(s, t, g, sp){
+  const root = [48,48,45,43][Math.floor(s/8)%4];
+  nt(g, mf(root + (s%2 ? 12 : 0)), t, sp*0.9, 'triangle', 0.07, 0.005);
+  if(s%2) noiseN(g, t, 0.04, 0.03, 'highpass', 7000);
+  if(s%4 === 0) { const c = AC, o = c.createOscillator(), gg = c.createGain(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(50, t+0.1); gg.gain.setValueAtTime(0.14, t); gg.gain.exponentialRampToValueAtTime(0.0001, t+0.15); o.connect(gg).connect(g); o.start(t); o.stop(t+0.2); }
+  const m = CH_MEL[s]; if(m) nt(g, mf(m), t, sp*1.6, 'square', 0.025, 0.005);
+ }},
+ talk:{bpm:100, div:2, len:32, play(s, t, g, sp){
+  const walk = [57,null,64,null,57,null,63,null, 57,null,64,null,65,null,64,null, 53,null,60,null,53,null,59,null, 52,null,59,null,56,null,59,null];
+  const n = walk[s]; if(n) nt(g, mf(n), t, 0.18, 'triangle', 0.08, 0.003);
+  if(s%2) noiseN(g, t, 0.02, 0.02, 'highpass', 9000);
+  if(s%16 === 12) nt(g, mf(45), t, sp*3, 'square', 0.02, 0.05);
+ }},
+ western:{bpm:92, div:2, len:64, play(s, t, g, sp){
+  const m = W_MEL[s]; if(m) whistleN(g, mf(m[0]), t, m[1]*sp*0.92);
+  const root = [45,45,40,40,43,43,45,45][Math.floor(s/8)%8];
+  if(s%4 === 0) twang(g, mf(root), t, 0.09);
+  if(s%4 === 2) [0,7,12].forEach((iv,i) => twang(g, mf(root+12+iv), t + i*0.018, 0.03));
+  noiseN(g, t, 0.04, s%2 ? 0.02 : 0.035, 'bandpass', 2500);
+ }}
+};
+function music(name){
+ MUS.want = name;
+ const c = AC; if(!c || c.state !== 'running') return;
+ if(MUS.cur === name && (MUS.g || !name)) return;
+ if(MUS.g){ const old = MUS.g; old.gain.setTargetAtTime(0.0001, c.currentTime, 0.35); setTimeout(() => { try{ old.disconnect(); }catch(e){} }, 2500); MUS.g = null; }
+ MUS.cur = name;
+ if(!name || S.muted) return;
+ const g = c.createGain(); g.gain.value = 0.0001; g.gain.setTargetAtTime(({lab:1, hunt:1.3, chase:1.1, talk:1.7, western:2.3})[name] || 1, c.currentTime, 0.5); g.connect(bus());
+ MUS.g = g; MUS.step = 0; MUS.next = c.currentTime + 0.15;
+ if(!MUS.timer) MUS.timer = setInterval(musicTick, 90);
+}
+function musicTick(){
+ const c = AC; if(!c || !MUS.g || !MUS.cur) return; const T = TRACKS[MUS.cur]; const sp = 60/T.bpm/T.div;
+ if(MUS.next < c.currentTime) MUS.next = c.currentTime + 0.05;
+ while(MUS.next < c.currentTime + 0.3){ try{ T.play(MUS.step % T.len, MUS.next, MUS.g, sp); }catch(e){} MUS.step++; MUS.next += sp; }
+}
+function tapeStop(){
+ const c = AC; if(!c || S.muted) { music(null); return; }
+ const o = c.createOscillator(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(330, c.currentTime); o.frequency.exponentialRampToValueAtTime(30, c.currentTime+1.3);
+ g.gain.setValueAtTime(0.06, c.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime+1.4); o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime+1.5);
+ if(MUS.g){ MUS.g.gain.cancelScheduledValues(c.currentTime); MUS.g.gain.setTargetAtTime(0.0001, c.currentTime, 0.25); }
+ music(null);
+}
+function whip(){
+ const c = AC; if(!c || S.muted) return; const t = c.currentTime;
+ const b = c.createBuffer(1, Math.floor(c.sampleRate*0.25), c.sampleRate), ch = b.getChannelData(0); for(let i=0;i<ch.length;i++) ch[i] = (Math.random()*2-1)*Math.pow(1-i/ch.length, 6);
+ const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); f.type = 'highpass'; f.frequency.setValueAtTime(1200, t); f.frequency.exponentialRampToValueAtTime(5000, t+0.08); g.gain.value = 0.5;
+ s.buffer = b; s.connect(f).connect(g).connect(c.destination); s.start(t);
+}
+function western(){ music('western'); }
+document.addEventListener('pointerdown', () => { const c = ac(); if(c && MUS.want && MUS.cur !== MUS.want){ const w = MUS.want; MUS.cur = null; setTimeout(() => music(w), 60); } }, true);
 
 // ---------- speech & dialogue ----------
 const POKES = ["Don't touch the box.","Hands off. I'm driving.","Poke me again and I'm renaming something else.","I bite. Lovingly.","Rude.","Personal space. I have a whole universe of it."];
@@ -547,7 +634,16 @@ function wander(){
  const cur = p._x || 0; p.classList.toggle('left', x < cur); p._x = x;
  p.style.transform = 'translate(' + x + 'px,' + y + 'px)';
 }
-function say(text, who){ hop(); const el = $('say'); $('sayWho').textContent = who||'Cat'; $('sayTxt').textContent = text; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+let sayUntil = 0, sayAt = 0, sayQ = null, sayTimer = null;
+const readMs = t => Math.min(4500, 1400 + t.length*38);
+function showSay(text, who){ hop(); const el = $('say'); $('sayWho').textContent = who||'Cat'; $('sayTxt').textContent = text; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); sayAt = Date.now(); sayUntil = sayAt + readMs(text); }
+function say(text, who, urgent){
+ const now = Date.now(), ready = urgent ? sayAt + 900 : sayUntil;
+ clearTimeout(sayTimer);
+ if(now >= ready){ sayQ = null; showSay(text, who); return; }
+ sayQ = [text, who]; sayTimer = setTimeout(() => { if(sayQ){ const q = sayQ; sayQ = null; showSay(q[0], q[1]); } }, ready - now);
+}
+const sayNow = (t, w) => say(t, w, true);
 let dq = [], ddone = null;
 const WHO = {CAT:['Cat','cat'], SYS:['System','sys'], MC:['Mission control','mc']};
 function dialogue(lines, done){ dq = lines.slice(); ddone = done; $('dlg').hidden = false; nextLine(); }
@@ -582,7 +678,7 @@ const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 7 7 .
 function renderProg(){ $('prog').innerHTML = ['Locate','Lure','Capture'].map((l,i) => '<span class="'+(S.cleared.includes(i+1)?'done':'')+'" id="pg'+(i+1)+'">'+STAR+l+'</span>').join(''); }
 function renderMission(){ $('mTitle').textContent = MISSION[S.stage][0]; $('mSub').textContent = MISSION[S.stage][1]; }
 function renderAll(newId){ renderInv(newId); renderSlots(); renderProg(); renderMission(); save(); }
-function showGame(){ $('s-title').hidden = true; $('s-game').hidden = false; renderAll(); hintNote(); if(!matchMedia('(prefers-reduced-motion: reduce)').matches){ wander(); clearInterval(window._wv); window._wv = setInterval(wander, 3000); } }
+function showGame(){ $('s-title').hidden = true; $('s-game').hidden = false; renderAll(); hintNote(); music('lab'); if(!matchMedia('(prefers-reduced-motion: reduce)').matches){ wander(); clearInterval(window._wv); window._wv = setInterval(wander, 3000); } }
 
 // ---------- actions ----------
 function tapItem(id){
@@ -598,22 +694,22 @@ function combine(){
  const [a,b] = S.slots; if(!a || !b) return; lastTap = Date.now();
  const k = key(a,b), rec = R[k], out = rec && rec.o, pair = nm(a) + ' + ' + nm(b);
  S.slots = [null,null];
- if(rec && rec.m > S.stage && !S.found.includes(out)){ L('too early', pair); sfx('near'); say("Ooh, good thinking. Too early, though. Hold that thought."); renderSlots(); save(); return; }
+ if(rec && rec.m > S.stage && !S.found.includes(out)){ L('too early', pair); sfx('near'); sayNow("Ooh, good thinking. Too early, though. Hold that thought."); renderSlots(); save(); return; }
  if(out){
-  if(S.found.includes(out)){ L('already made', pair + ' → ' + OBJ[out].n); sfx('fail'); say("You already made that. I remember. I remember everything."); renderSlots(); save(); return; }
+  if(S.found.includes(out)){ L('already made', pair + ' → ' + OBJ[out].n); sfx('fail'); sayNow("You already made that. I remember. I remember everything."); renderSlots(); save(); return; }
   L('made', pair + ' → ' + OBJ[out].n); discover(out, a, b); return;
  }
  S.streak = (S.streak||0) + 1; S.ft = (S.ft||0) + 1;
  const nr = NEAR[k]; L(nr && OBJ[nr[0]].st === S.stage && !S.found.includes(nr[0]) ? 'close' : 'failed', pair);
- if(S.streak >= 5){ S.streak = 0; L('auto hint', 'after 5 misses in a row'); sfx('near'); if(hintLevel >= 3) say(explicitHint()); else { hintLevel++; say(HINTS[S.stage][hintLevel-1]); } renderSlots(); save(); return; }
+ if(S.streak >= 5){ S.streak = 0; L('auto hint', 'after 5 misses in a row'); sfx('near'); if(hintLevel >= 3) sayNow(explicitHint()); else { hintLevel++; sayNow(HINTS[S.stage][hintLevel-1]); } renderSlots(); save(); return; }
  const near = NEAR[k];
- if(near && OBJ[near[0]].st === S.stage && !S.found.includes(near[0])){ sfx('near'); say(near[1]); renderSlots(); save(); return; }
+ if(near && OBJ[near[0]].st === S.stage && !S.found.includes(near[0])){ sfx('near'); sayNow(near[1]); renderSlots(); save(); return; }
  sfx('fail');
- if(S.ft >= 7 && !S.pr.wipe){ S.pr.wipe = 1; save(); renderSlots(); say("U want a screen wipe? It'll wipe out your abysmal progress.");
+ if(S.ft >= 7 && !S.pr.wipe){ S.pr.wipe = 1; save(); renderSlots(); sayNow("U want a screen wipe? It'll wipe out your abysmal progress.");
   setTimeout(() => wipeFx(() => { $('inv').style.visibility = 'hidden'; }), 2200);
-  setTimeout(() => { $('inv').style.visibility = ''; say("Kidding. Your abysmal progress survives. For now."); }, 3600); return; }
- if(QUIP[k] && !S.spec.includes(k)){ S.spec.push(k); say(QUIP[k]); }
- else say(pickPool());
+  setTimeout(() => { $('inv').style.visibility = ''; sayNow("Kidding. Your abysmal progress survives. For now."); }, 3600); return; }
+ if(QUIP[k] && !S.spec.includes(k)){ S.spec.push(k); sayNow(QUIP[k]); }
+ else sayNow(pickPool());
  renderSlots(); save();
 }
 function discover(id, a, b){
@@ -638,10 +734,10 @@ function deploy(){
  const id = S.slots[0] || S.slots[1]; if(!id || (S.slots[0] && S.slots[1])) return; lastTap = Date.now();
  const o = OBJ[id];
  L('deploy', nm(id) + (o.fin && o.st === S.stage ? ' (worked)' : ' (did not work)'));
- if(!o.inv){ sfx('fail'); say("You're deploying a " + nm(id).toLowerCase() + ". Raw. Unmodified. Bold."); return; }
- if(!o.fin){ sfx('fail'); say(o.dep || "Half an idea. Finish it."); return; }
- if(o.st > S.stage){ sfx('fail'); say("Wrong tool. That's for later. Planning ahead? Adorable."); return; }
- if(o.st < S.stage){ sfx('fail'); say("Already fell for that one. I adapt."); return; }
+ if(!o.inv){ sfx('fail'); sayNow("You're deploying a " + nm(id).toLowerCase() + ". Raw. Unmodified. Bold."); return; }
+ if(!o.fin){ sfx('fail'); sayNow(o.dep || "Half an idea. Finish it."); return; }
+ if(o.st > S.stage){ sfx('fail'); sayNow("Wrong tool. That's for later. Planning ahead? Adorable."); return; }
+ if(o.st < S.stage){ sfx('fail'); sayNow("Already fell for that one. I adapt."); return; }
  S.slots = [null,null]; renderSlots(); sfx('deploy'); puzzle(S.stage, id);
 }
 
@@ -656,10 +752,10 @@ function puzzle(st, id){ if(st===1) hunt(id); else if(st===2) chase(id); else ta
 
 // ---------- act 2: the chase ----------
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-function bubble(host, x, y, text){ const b = document.createElement('div'); b.className = 'bub'; b.textContent = text; b.style.left = x+'px'; b.style.top = y+'px'; host.appendChild(b); setTimeout(() => b.remove(), 1600); }
+function bubble(host, x, y, text){ const b = document.createElement('div'); b.className = 'bub'; b.textContent = text; b.style.left = x+'px'; b.style.top = y+'px'; host.appendChild(b); setTimeout(() => b.remove(), 2400); }
 function chase(id){
  dialogue([['MC',"He's hiding behind the moon with your present and his stolen stars."],['MC',"Drag your " + OBJ[id].n.toLowerCase() + " near the moon to tempt him out, then lead him into the circle and keep him there."],['MC',"Steer him around the asteroids. Keep it moving or he gets bored. Too fast and he gets suspicious."],['CAT',"I'm not going to chase it. I'm a sophisticated being."]], () => {
-  const W = innerWidth, H = innerHeight, mr = Math.min(W,H)*0.11, mx = W*0.76, my = H*0.3, rr = Math.max(54, Math.min(W,H)*0.12);
+  music('chase'); const W = innerWidth, H = innerHeight, mr = Math.min(W,H)*0.11, mx = W*0.76, my = H*0.3, rr = Math.max(54, Math.min(W,H)*0.12);
   const A = document.createElement('div'); A.id = 'arena';
   let stars = ''; for(let i=0;i<5;i++){ const an = i*1.2+0.3; stars += '<svg class="stash" viewBox="0 0 24 24" style="left:'+(mx+Math.cos(an)*mr*0.9-9)+'px;top:'+(my+Math.sin(an)*mr*0.9-9)+'px"><path d="M12 2l3 7 7 .6-5.3 4.6 1.7 7.3L12 17.8 5.6 21.5l1.7-7.3L2 9.6 9 9z" fill="#ffd25a"/></svg>'; }
   stars += '<svg class="stash" viewBox="0 0 24 24" style="width:30px;height:30px;left:'+(mx-mr*0.2)+'px;top:'+(my+mr*0.75)+'px"><rect x="3" y="8" width="18" height="14" rx="1.5" fill="#e8402a"/><rect x="10.5" y="8" width="3" height="14" fill="#ffd25a"/><rect x="3" y="13" width="18" height="3" fill="#ffd25a"/><path d="M12 8C7 2 5 6 10 8M12 8C17 2 19 6 14 8" stroke="#ffd25a" stroke-width="1.8" fill="none"/></svg>';
@@ -677,7 +773,7 @@ function chase(id){
   let out = false, held = 0, paused = 0, flee = 0, bored = false, still = 0, distract = 0, dpt = null, nextD = 7, last = performance.now(), lp = {x:lure.x,y:lure.y,t:last}, raf, done = false, rt = 0, lastSay = 0;
   const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
   const ringPos = t => ({x: W*0.3 + Math.cos(t*0.35)*W*0.14, y: H*0.76 + Math.sin(t*0.5)*H*0.06});
-  function quip(t){ const n = performance.now(); if(n - lastSay > 1400){ bubble(A, cat.x, cat.y-38, t); lastSay = n; } }
+  function quip(t){ const n = performance.now(); if(n - lastSay > 2000){ bubble(A, cat.x, cat.y-38, t); lastSay = n; } }
   function setLure(e){ const t = performance.now(), x = e.clientX, y = e.clientY - (e.pointerType==='touch' ? 50 : 0), sp = Math.hypot(x-lp.x, y-lp.y)/Math.max(1,(t-lp.t))*1000; lure.x = x; lure.y = y;
    if(Math.hypot(x-lp.x, y-lp.y) > 2.5) still = 0;
    if(out && sp > 1500 && paused <= 0 && flee <= 0){ paused = 1.1; quip("Whoa. Too eager. Suspicious."); }
@@ -721,7 +817,7 @@ function chase(id){
 function hunt(id){
  const intro = {detector:"Your detector picked up movement in the space junkyard. Then the lights went out.", baitcam:"The bait worked. Something is eating tuna in the space junkyard. Then the lights went out.", satellite:"Your satellite spotted him in the space junkyard. Then he cut the lights."}[id];
  dialogue([['MC', intro],['MC',"Drag to shine your light. He only moves when you're not looking at him. Keep your light on the real one to catch him."],['MC',"Careful. He brought quantum duplicates."],['CAT',"Spooky. I love it."]], () => {
-  const W = innerWidth, H = innerHeight, top = 120;
+  music('hunt'); const W = innerWidth, H = innerHeight, top = 120;
   const G = document.createElement('div'); G.id = 'hunt';
   let junk = '';
   for(let i=0;i<10;i++){ const r = 34+Math.random()*50, x = Math.random()*(W-r), y = top+Math.random()*(H-top-r); junk += '<div class="rock" style="left:'+x+'px;top:'+y+'px;width:'+r+'px;height:'+r+'px;border-radius:'+(i%3?'50%':'18%')+'"></div>'; }
@@ -760,7 +856,7 @@ function hunt(id){
      } else {
       c.obs = Math.max(0, c.obs - dt*2); c.tele -= dt;
       if(c.tele <= 0){ glint(c); place(c, spot(beam)); c.tele = 1.3 + Math.random()*1.2; }
-      if(talkT <= 0){ const d = dist(c, beam); help(d < R+120 ? ['Warmer.','Getting warmer. Unfortunately.','Close. Not close enough.'][Math.floor(Math.random()*3)] : ['Cold. Very cold.','Brr. Nowhere near.','Are you even looking?'][Math.floor(Math.random()*3)]); talkT = 2.6; }
+      if(talkT <= 0){ const d = dist(c, beam); help(d < R+120 ? ['Warmer.','Getting warmer. Unfortunately.','Close. Not close enough.'][Math.floor(Math.random()*3)] : ['Cold. Very cold.','Brr. Nowhere near.','Are you even looking?'][Math.floor(Math.random()*3)]); talkT = 3.2; }
      }
     } else if(lit){ c.obs += dt; c.el.style.opacity = 1 - c.obs/0.9*0.6;
      if(c.obs >= 0.9){ c.alive = false; L('hunt', 'lit a duplicate'); c.el.classList.add('poof'); sfx('fail'); help(['Quantum duplicate. Rude.','That was a copy. The real me moved.','Wrong cat. I just teleported, by the way.'][Math.floor(Math.random()*3)]); talkT = 2.2; glint(real); place(real, spot(beam)); }
@@ -794,7 +890,7 @@ const TALK = [
 ];
 function talk(id){
  dialogue([['MC',"Your " + OBJ[id].n.toLowerCase() + " worked. He's cornered, and he's still clutching your present."],['CAT',"Let's talk. Come any closer and one kick I'll give you."],['CAT',"Convince me."]], () => {
-  const G = document.createElement('div'); G.id = 'talk';
+  music('talk'); const G = document.createElement('div'); G.id = 'talk';
   G.innerHTML = '<div class="tk"><div class="hud2"><h3>Talk him down</h3><span>His smugness</span><div class="bar"><i id="tSmug" style="width:100%"></i></div></div><div class="tcat">'+catHead('real','#e8402a',true)+'</div><div class="tsay" id="tSay" aria-live="polite"></div><div class="choices" id="tOpts"></div></div>';
   document.body.appendChild(G);
   let i = 0, smug = 100;
@@ -815,7 +911,7 @@ function talk(id){
 
 // ---------- stages ----------
 function clearStage(st){
- L('act cleared', 'Act ' + st); S.cleared.push(st); renderProg(); save();
+ L('act cleared', 'Act ' + st); if(st < 3) music('lab'); S.cleared.push(st); renderProg(); save();
  if(st===1){
   dialogue([['CAT',"Okay, you found me. Finding isn't catching."],['SYS','Subject has fled. Debris detected.'],
    ['MC',"He dropped a feather and a mirror on the way out. He still has your present."],
@@ -841,16 +937,16 @@ function ending(){
  const g = $('s-game'), art = $('art'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
  const words = ['Act ? · C̷a̶p̵t̴u̸r̷e̵d̶','Act 4 · ????','Act ∞ · Dead and alive','Act 1 · Locate the cat'];
  if(!reduce) g.classList.add('glitch');
- sfx('static');
+ tapeStop(); sfx('static');
  let n = 0; const iv = setInterval(() => { art.classList.toggle('flip'); $('mTitle').textContent = words[n%words.length]; $('sayTxt').textContent = ['wait','something is','w r o n g','yeehaw?'][n%4]; n++; if(n%5===0) sfx('static'); }, reduce ? 300 : 120);
  setTimeout(() => {
   clearInterval(iv); $('blackout').classList.add('on');
-  setTimeout(() => { g.classList.remove('glitch'); g.hidden = true; $('s-end').hidden = false; $('blackout').classList.remove('on'); western(); setTimeout(showPoster, 2200); }, 900);
+  setTimeout(() => { g.classList.remove('glitch'); g.hidden = true; $('s-end').hidden = false; $('blackout').classList.remove('on'); setTimeout(western, 700); setTimeout(showPoster, 2600); }, 900);
  }, reduce ? 1500 : 3400);
 }
 function showPoster(){
  $('posterBox').innerHTML = '<div class="poster"><h2>WANTED</h2><div class="sub">DEAD AND ALIVE</div><div class="mug">'+catHead('real')+'</div><p>For grand theft of Christmas, unauthorized space travel and repeated violations of quantum mechanics.</p><button class="btn" type="button" id="claim">Claim bounty</button></div>';
- noise(0,.25,.2,200); tone(110,0,.3,'sine',.25);
+ whip(); tone(110,0,.3,'sine',.2);
  $('claim').onclick = finale;
 }
 function finale(){
@@ -873,7 +969,7 @@ function journal(){
 function menu(){
  modal('<h3>Menu</h3><div class="row2"><button class="btn ghost" type="button" id="mSound">Sound: '+(S.muted?'off':'on')+'</button><button class="btn ghost" type="button" id="mRestart">Screen wipe</button></div>'+(location.hash === '#playtest' ? '<button class="btn ghost" type="button" id="mLog">Playtest log</button>' : '')+'<button class="btn" type="button" id="mClose">Back to the lab</button>');
  if($('mLog')) $('mLog').onclick = showLog;
- $('mSound').onclick = () => { S.muted = !S.muted; save(); menu(); };
+ $('mSound').onclick = () => { S.muted = !S.muted; save(); const w = MUS.want; if(S.muted) { music(null); MUS.want = w; } else { MUS.cur = null; music(w); } menu(); };
  $('mRestart').onclick = () => { modal('<h3>U want a screen wipe?</h3><p>It\'ll wipe out your abysmal progress. All of it.</p><div class="row2"><button class="btn ghost" type="button" id="rNo">No thanks</button><button class="btn" type="button" id="rYes">Wipe it</button></div>'); $('rNo').onclick = closeModal; $('rYes').onclick = () => { closeModal(); wipeFx(restart); }; };
  $('mClose').onclick = closeModal;
 }
@@ -881,7 +977,7 @@ function wipeFx(after){
  const w = document.createElement('div'); w.className = 'wipe'; document.body.appendChild(w);
  noise(0,.5,.08,600); setTimeout(() => { if(after) after(); }, 600); setTimeout(() => w.remove(), 1300);
 }
-function restart(){ S = fresh(); save(); location.hash = ''; closeModal(); $('s-end').hidden = true; $('s-game').hidden = true; $('s-title').hidden = false; $('posterBox').innerHTML = ''; musicOn = false; }
+function restart(){ music(null); S = fresh(); save(); location.hash = ''; closeModal(); $('s-end').hidden = true; $('s-game').hidden = true; $('s-title').hidden = false; $('posterBox').innerHTML = '';  }
 
 // ---------- timers ----------
 setInterval(() => {
@@ -916,10 +1012,10 @@ $('slot1').onclick = () => { if(S.slots[1]){ S.slots[1] = null; renderSlots(); s
 $('combine').onclick = combine;
 $('deploy').onclick = deploy;
 $('clear').onclick = () => { S.slots = [null,null]; renderSlots(); save(); };
-$('hintBtn').onclick = () => { lastTap = Date.now(); S.hb = (S.hb||0) + 1; L('hint tap', 'tap ' + S.hb + (S.hb > 3 ? ' (named ingredients)' : '')); say(S.hb <= 3 ? HINTS[S.stage][S.hb-1] : explicitHint()); hintNote(); save(); };
+$('hintBtn').onclick = () => { lastTap = Date.now(); S.hb = (S.hb||0) + 1; L('hint tap', 'tap ' + S.hb + (S.hb > 3 ? ' (named ingredients)' : '')); sayNow(S.hb <= 3 ? HINTS[S.stage][S.hb-1] : explicitHint()); hintNote(); save(); };
 $('jBtn').onclick = journal;
 let tapsN = 0, tapsT = 0; $('prog').addEventListener('click', () => { const n = Date.now(); tapsN = n - tapsT < 600 ? tapsN + 1 : 1; tapsT = n; if(tapsN >= 5){ tapsN = 0; showLog(); } });
-$('pilot').onclick = () => { lastTap = Date.now(); sfx('near'); say(POKES[pokeN++ % POKES.length]); };
+$('pilot').onclick = () => { lastTap = Date.now(); sfx('near'); sayNow(POKES[pokeN++ % POKES.length]); };
 $('mBtn').onclick = menu;
 $('modal').addEventListener('click', e => { if(e.target.id === 'modal' && !$('modalSheet').querySelector('.choice, #okFound, #rYes')) closeModal(); });
 
@@ -929,7 +1025,7 @@ function start(d){
  if(got) S = Object.assign(fresh(), got);
  S.found = S.found.filter(id => OBJ[id]); S.order = S.order.filter(id => OBJ[id]); START.forEach(id => { if(!S.order.includes(id)) S.order.unshift(id); }); S.slots = S.slots.map(id => OBJ[id] ? id : null); Object.keys(S.how).forEach(id => { if(!OBJ[id]) delete S.how[id]; });
  if(S.phase === 'game'){ showGame(); say("Back already? I missed you. Not really."); }
- else if(S.phase === 'end' || S.phase === 'done'){ $('s-title').hidden = true; $('s-end').hidden = false; S.phase==='done' ? finale() : showPoster(); }
+ else if(S.phase === 'end' || S.phase === 'done'){ MUS.want = 'western'; $('s-title').hidden = true; $('s-end').hidden = false; S.phase==='done' ? finale() : showPoster(); }
 }
 window.claude?.hot?.snapshot?.(() => S);
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
