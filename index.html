@@ -507,7 +507,13 @@ function showLog(){
 
 // ---------- audio ----------
 let AC = null;
-function ac(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ AC = null; } } if(AC && AC.state==='suspended'){ AC.resume().catch(()=>{}); } return AC; }
+let unlocked = false;
+function unlockIOS(){
+ if(unlocked) return; unlocked = true;
+ try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){}
+ try{ const a = new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAAAA'); a.loop = true; a.volume = 0.01; a.setAttribute('playsinline',''); a.play().catch(() => {}); window._keepAlive = a; }catch(e){}
+}
+function ac(){ unlockIOS(); if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ AC = null; } } if(AC && AC.state==='suspended'){ AC.resume().catch(()=>{}); } return AC; }
 function tone(f, t, d, type, vol){ const c = ac(); if(!c || S.muted) return; const o = c.createOscillator(), g = c.createGain(); o.type = type||'triangle'; o.frequency.setValueAtTime(f, c.currentTime+t); g.gain.setValueAtTime(0.0001, c.currentTime+t); g.gain.exponentialRampToValueAtTime(vol||0.12, c.currentTime+t+0.015); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime+t+d); o.connect(g).connect(c.destination); o.start(c.currentTime+t); o.stop(c.currentTime+t+d+0.05); }
 function noise(t, d, vol, hp){ const c = ac(); if(!c || S.muted) return; const b = c.createBuffer(1, Math.max(1, c.sampleRate*d), c.sampleRate), ch = b.getChannelData(0); for(let i=0;i<ch.length;i++) ch[i] = (Math.random()*2-1)*(1-i/ch.length); const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); f.type='highpass'; f.frequency.value = hp||800; g.gain.value = vol||0.1; s.buffer = b; s.connect(f).connect(g).connect(c.destination); s.start(c.currentTime+t); }
 function sfx(k){
@@ -594,7 +600,8 @@ const TRACKS = {
 };
 function music(name){
  MUS.want = name;
- const c = AC; if(!c || c.state !== 'running') return;
+ const c = AC; if(!c) return;
+ if(c.state !== 'running') c.resume().catch(() => {});
  if(MUS.cur === name && (MUS.g || !name)) return;
  if(MUS.g){ const old = MUS.g; old.gain.setTargetAtTime(0.0001, c.currentTime, 0.35); setTimeout(() => { try{ old.disconnect(); }catch(e){} }, 2500); MUS.g = null; }
  MUS.cur = name;
@@ -622,7 +629,8 @@ function whip(){
  s.buffer = b; s.connect(f).connect(g).connect(c.destination); s.start(t);
 }
 function western(){ music('western'); }
-document.addEventListener('pointerdown', () => { const c = ac(); if(c && MUS.want && MUS.cur !== MUS.want){ const w = MUS.want; MUS.cur = null; setTimeout(() => music(w), 60); } }, true);
+document.addEventListener('pointerdown', () => { const c = ac(); if(c && MUS.want && (MUS.cur !== MUS.want || !MUS.g)){ const w = MUS.want; MUS.cur = null; setTimeout(() => music(w), 60); } }, true);
+document.addEventListener('touchend', () => { ac(); }, {capture:true, once:true});
 
 // ---------- speech & dialogue ----------
 const POKES = ["Don't touch the box.","Hands off. I'm driving.","Poke me again and I'm renaming something else.","I bite. Lovingly.","Rude.","Personal space. I have a whole universe of it."];
@@ -967,7 +975,7 @@ function journal(){
  $('jClose').onclick = closeModal;
 }
 function menu(){
- modal('<h3>Menu</h3><div class="row2"><button class="btn ghost" type="button" id="mSound">Sound: '+(S.muted?'off':'on')+'</button><button class="btn ghost" type="button" id="mRestart">Screen wipe</button></div>'+(location.hash === '#playtest' ? '<button class="btn ghost" type="button" id="mLog">Playtest log</button>' : '')+'<button class="btn" type="button" id="mClose">Back to the lab</button>');
+ modal('<h3>Menu</h3><p style="font-size:13px">Version 14 · music on</p><div class="row2"><button class="btn ghost" type="button" id="mSound">Sound: '+(S.muted?'off':'on')+'</button><button class="btn ghost" type="button" id="mRestart">Screen wipe</button></div>'+(location.hash === '#playtest' ? '<button class="btn ghost" type="button" id="mLog">Playtest log</button>' : '')+'<button class="btn" type="button" id="mClose">Back to the lab</button>');
  if($('mLog')) $('mLog').onclick = showLog;
  $('mSound').onclick = () => { S.muted = !S.muted; save(); const w = MUS.want; if(S.muted) { music(null); MUS.want = w; } else { MUS.cur = null; music(w); } menu(); };
  $('mRestart').onclick = () => { modal('<h3>U want a screen wipe?</h3><p>It\'ll wipe out your abysmal progress. All of it.</p><div class="row2"><button class="btn ghost" type="button" id="rNo">No thanks</button><button class="btn" type="button" id="rYes">Wipe it</button></div>'); $('rNo').onclick = closeModal; $('rYes').onclick = () => { closeModal(); wipeFx(restart); }; };
