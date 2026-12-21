@@ -621,6 +621,23 @@ function whistleN(dest, f, t, d){
 }
 const LAB_CH = [[48,55,64,71],[45,52,60,67],[41,48,57,64],[43,50,59,64]];
 const CH_MEL = [null,79,null,76,null,74,72,null, 81,null,null,79,76,null,74,null, 72,null,74,null,76,null,79,null, 81,79,76,null,74,null,null,null];
+const CG = {root:43, fifth:38, tones:[55,59,62,67], banjo:[67,71,74,79]}, CC = {root:48, fifth:43, tones:[55,60,64,67], banjo:[67,72,76,79]}, CD = {root:50, fifth:45, tones:[57,62,66,69], banjo:[69,74,78,81]};
+const CCH = [CG,CG,CC,CG,CD,CD,CG,CG];
+const CMEL = (() => { const G4=67,A4=69,B4=71,C5=72,D5=74,E5=76,Fs5=78,G5=79; const m = [[D5,4],[B4,2],[D5,2],[E5,4],[D5,4],[B4,4],[A4,2],[G4,2],[A4,8],[C5,4],[E5,4],[G5,4],[E5,4],[D5,8],[B4,4],[D5,4],[A4,4],[B4,2],[C5,2],[D5,4],[E5,4],[Fs5,4],[E5,4],[D5,4],[A4,4],[B4,4],[D5,4],[G5,4],[Fs5,2],[E5,2],[G5,12],[0,4]]; const out = {}; let p = 0; m.forEach(([n,l]) => { if(n) out[p] = [n,l]; p += l; }); return out; })();
+function pluckN(dest, f, t, vol, dec, type, cut){
+ const c = AC, o = c.createOscillator(), g = c.createGain(); o.type = type || 'triangle'; o.frequency.value = f;
+ g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+ if(cut){ const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = cut; o.connect(fl).connect(g); } else o.connect(g);
+ g.connect(dest); o.start(t); o.stop(t + dec + 0.05);
+}
+function fiddle(dest, f, t, d){
+ const c = AC, o = c.createOscillator(), fl = c.createBiquadFilter(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain();
+ o.type = 'sawtooth'; o.frequency.setValueAtTime(f*0.985, t); o.frequency.linearRampToValueAtTime(f, t+0.05);
+ l.frequency.value = 6; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f*0.007, t + Math.min(0.25, d*0.5)); l.connect(lg).connect(o.frequency);
+ fl.type = 'lowpass'; fl.frequency.value = 3200; fl.Q.value = 1.5;
+ g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.05, t+0.04); g.gain.setValueAtTime(0.045, t + Math.max(0.05, d-0.06)); g.gain.linearRampToValueAtTime(0.0001, t+d);
+ o.connect(fl).connect(g).connect(dest); o.start(t); l.start(t); o.stop(t+d+0.05); l.stop(t+d+0.05);
+}
 const WROOT = [57,57,55,57,53,55,52,57];
 const WCH = [[57,60,64],[57,60,64],[55,59,62],[57,60,64],[53,57,60],[55,59,62],[52,56,59],[57,60,64]];
 const WMEL = (() => { const A4=69,B4=71,C5=72,D5=74,E5=76,F5=77,G4=67,Gs4=68; const m = [[A4,8],[E5,8],[D5,4],[C5,4],[B4,4],[A4,4],[G4,12],[B4,4],[A4,16],[C5,8],[F5,8],[E5,4],[D5,4],[C5,4],[D5,4],[E5,12],[Gs4,4],[A4,16]]; const out = {}; let p = 0; m.forEach(([n,l]) => { out[p] = [n,l]; p += l; }); return out; })();
@@ -670,21 +687,13 @@ const TRACKS = {
   if(s%2) noiseN(g, t, 0.02, 0.02, 'highpass', 9000);
   if(s%16 === 12) nt(g, mf(45), t, sp*3, 'square', 0.02, 0.05);
  }},
- western:{bpm:80, div:4, len:128, play(s, t, g, sp){
-  const bar = Math.floor(s/16), beat = Math.floor((s%16)/4), sub = s%4;
-  const root = WROOT[bar % 8];
-  // gallop bass: dum . da-da on every beat
-  if(sub === 0 || sub === 2 || sub === 3) twang(g, mf(root - 12), t, sub === 0 ? 0.16 : 0.09);
-  // hoofbeat clicks with the gallop
-  if(sub === 0 || sub === 2 || sub === 3) noiseN(g, t, 0.035, sub === 0 ? 0.05 : 0.03, 'bandpass', 1800);
-  // tremolo guitar chord on the first beat of each bar
-  if(s%16 === 0) WCH[bar % 8].forEach((n,i) => tremGuitar(g, mf(n), t + i*0.025, sp*14));
-  // jaw harp on beats 2 and 4 of every other bar
-  if(bar % 2 === 1 && sub === 0 && (beat === 1 || beat === 3)) jawHarp(g, mf(root - 12), t);
-  // trumpet melody
-  const m = WMEL[s]; if(m) trumpet(g, mf(m[0]), t, m[1]*sp*0.95);
-  // bell ting at the end of each phrase
-  if(s === 60 || s === 124) bellN(g, mf(81), t, 0.05);
+ western:{bpm:116, div:4, len:128, play(s, t, g, sp){
+  const bar = Math.floor(s/16), beat = Math.floor((s%16)/4), sub = s%4, ch = CCH[bar % 8];
+  if(sub === 0 && (beat === 0 || beat === 2)) pluckN(g, mf(beat === 0 ? ch.root : ch.fifth), t, 0.16, 0.35);
+  if(sub === 0 && (beat === 1 || beat === 3)){ ch.tones.forEach((n,i) => pluckN(g, mf(n), t + i*0.012, 0.05, 0.18, 'sawtooth', 2600)); noiseN(g, t, 0.08, 0.05, 'bandpass', 3000); }
+  if(sub === 2) noiseN(g, t, 0.03, 0.018, 'highpass', 7000);
+  const roll = [0,1,2,0,1,2,3,1]; pluckN(g, mf(ch.banjo[roll[s%8]]), t, 0.03, 0.14, 'square', 3200);
+  const m = CMEL[s]; if(m) fiddle(g, mf(m[0]), t, m[1]*sp*0.92);
  }}
 };
 function music(name){
@@ -1109,7 +1118,7 @@ function journal(){
  $('jClose').onclick = closeModal;
 }
 function menu(){
- modal('<h3>Menu</h3><p style="font-size:13px">Version 21 · find, fly, tempt</p><div class="row2"><button class="btn ghost" type="button" id="mSound">Sound: '+(S.muted?'off':'on')+'</button><button class="btn ghost" type="button" id="mRestart">Screen wipe</button></div>'+(location.hash === '#playtest' ? '<button class="btn ghost" type="button" id="mLog">Playtest log</button>' : '')+'<button class="btn" type="button" id="mClose">Back to the lab</button>');
+ modal('<h3>Menu</h3><p style="font-size:13px">Version 22 · find, fly, tempt</p><div class="row2"><button class="btn ghost" type="button" id="mSound">Sound: '+(S.muted?'off':'on')+'</button><button class="btn ghost" type="button" id="mRestart">Screen wipe</button></div>'+(location.hash === '#playtest' ? '<button class="btn ghost" type="button" id="mLog">Playtest log</button>' : '')+'<button class="btn" type="button" id="mClose">Back to the lab</button>');
  if($('mLog')) $('mLog').onclick = showLog;
  $('mSound').onclick = () => { S.muted = !S.muted; save(); const w = MUS.want; if(S.muted) { music(null); MUS.want = w; } else { MUS.cur = null; music(w); } menu(); };
  $('mRestart').onclick = () => { modal('<h3>U want a screen wipe?</h3><p>It\'ll wipe out your abysmal progress. All of it.</p><div class="row2"><button class="btn ghost" type="button" id="rNo">No thanks</button><button class="btn" type="button" id="rYes">Wipe it</button></div>'); $('rNo').onclick = closeModal; $('rYes').onclick = () => { closeModal(); wipeFx(restart); }; };
