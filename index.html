@@ -621,6 +621,11 @@ function whistleN(dest, f, t, d){
 }
 const LAB_CH = [[48,55,64,71],[45,52,60,67],[41,48,57,64],[43,50,59,64]];
 const CH_MEL = [null,79,null,76,null,74,72,null, 81,null,null,79,76,null,74,null, 72,null,74,null,76,null,79,null, 81,79,76,null,74,null,null,null];
+// ---- bluegrass banjo over a simple original melody ----
+const BG_ = {root:43, alt:50, strum:[55,59,62], c1:62, c2:59}, BC_ = {root:48, alt:43, strum:[55,60,64], c1:64, c2:60}, BD_ = {root:50, alt:45, strum:[57,62,66], c1:62, c2:66};
+const BCH = [BG_,BG_,BC_,BG_,BD_,BD_,BG_,BG_];
+const BMEL = (() => { const G4=67,A4=69,B4=71,C5=72,D5=74,E5=76,G5=79; return [G4,G4,B4,D5, E5,D5,B4,G4, E5,E5,G5,E5, D5,B4,G4,B4, A4,A4,B4,C5, D5,C5,B4,A4, B4,G4,A4,B4, G4,0,0,0]; })();
+const BBEND = {7:1, 15:1, 23:1, 27:1};
 // ---- Doc Watson-style flatpicking with banjo twang (original tune) ----
 const DG = {root:43, alt:50, strum:[55,59,62,67], banjo:[67,71,74,79,74,71]}, DC = {root:48, alt:43, strum:[55,60,64,67], banjo:[67,72,76,79,76,72]}, DD = {root:50, alt:45, strum:[57,60,62,66], banjo:[66,69,72,74,72,69]};
 const DCH = [DG,DG,DC,DG,DD,DC,DG,DD];
@@ -724,16 +729,15 @@ const TRACKS = {
   if(s%2) noiseN(g, t, 0.02, 0.02, 'highpass', 9000);
   if(s%16 === 12) nt(g, mf(45), t, sp*3, 'square', 0.02, 0.05);
  }},
- western:{bpm:132, div:4, len:128, play(s, t, g, sp){
-  const bar = Math.floor(s/16), pos = s%16, beat = Math.floor(pos/4), sub = s%4, ch = DCH[bar % 8];
-  const tt = t + (sub === 2 ? sp*0.22 : 0);
-  if(sub === 0){
-   if(beat === 0 || beat === 2) pluckStr(g, beat === 0 ? ch.root : ch.alt, t, 0.14, {dec:0.997, cut:0.35});
-   else ch.strum.forEach((n,i) => pluckStr(g, n, t + i*0.012, 0.035, {dec:0.99, cut:0.18}));
-  }
-  const m = DMEL[s]; if(m) pluckStr(g, m[0] + 12, tt, 0.2, {dec:0.985, hammer:m[2], banjo:true});
-  if(!m && (BANJO_FILL[bar % 8] ? true : (sub === 0 || sub === 2))) pluckStr(g, ch.banjo[s % ch.banjo.length], tt, 0.13, {dec:0.982, banjo:true});
-  if(BEND[s]) pluckStr(g, BEND[s] + 12, tt, 0.22, {dec:0.986, banjo:true, bend:2});
+ western:{bpm:120, div:4, len:128, play(s, t, g, sp){
+  const bar = Math.floor(s/16), beat = Math.floor((s%16)/4), sub = s%4, ch = BCH[bar % 8], k = bar*4 + beat, mel = BMEL[k];
+  // quiet guitar boom-chick
+  if(sub === 0){ if(beat % 2 === 0) pluckStr(g, beat === 0 ? ch.root : ch.alt, t, 0.12, {dec:0.997, cut:0.4}); else ch.strum.forEach((n,i) => pluckStr(g, n, t + i*0.01, 0.03, {dec:0.99, cut:0.15})); }
+  // banjo forward roll built around the melody note: melody, chord, high drone, chord
+  if(sub === 0){ if(mel) pluckStr(g, mel, t, 0.2, {dec:0.986, banjo:true, bend:BBEND[k] ? 2 : 0}); else pluckStr(g, ch.c1, t, 0.12, {dec:0.984, banjo:true}); }
+  if(sub === 1) pluckStr(g, ch.c1, t, 0.08, {dec:0.982, banjo:true});
+  if(sub === 2) pluckStr(g, 67, t, 0.07, {dec:0.98, banjo:true});
+  if(sub === 3) pluckStr(g, ch.c2, t, 0.08, {dec:0.982, banjo:true});
  }}
 };
 function music(name){
@@ -1158,7 +1162,7 @@ function journal(){
  $('jClose').onclick = closeModal;
 }
 function menu(){
- modal('<h3>Menu</h3><p style="font-size:13px">Version 24 · find, fly, tempt</p><div class="row2"><button class="btn ghost" type="button" id="mSound">Sound: '+(S.muted?'off':'on')+'</button><button class="btn ghost" type="button" id="mRestart">Screen wipe</button></div>'+(location.hash === '#playtest' ? '<button class="btn ghost" type="button" id="mLog">Playtest log</button>' : '')+'<button class="btn" type="button" id="mClose">Back to the lab</button>');
+ modal('<h3>Menu</h3><p style="font-size:13px">Version 25 · find, fly, tempt</p><div class="row2"><button class="btn ghost" type="button" id="mSound">Sound: '+(S.muted?'off':'on')+'</button><button class="btn ghost" type="button" id="mRestart">Screen wipe</button></div>'+(location.hash === '#playtest' ? '<button class="btn ghost" type="button" id="mLog">Playtest log</button>' : '')+'<button class="btn" type="button" id="mClose">Back to the lab</button>');
  if($('mLog')) $('mLog').onclick = showLog;
  $('mSound').onclick = () => { S.muted = !S.muted; save(); const w = MUS.want; if(S.muted) { music(null); MUS.want = w; } else { MUS.cur = null; music(w); } menu(); };
  $('mRestart').onclick = () => { modal('<h3>U want a screen wipe?</h3><p>It\'ll wipe out your abysmal progress. All of it.</p><div class="row2"><button class="btn ghost" type="button" id="rNo">No thanks</button><button class="btn" type="button" id="rYes">Wipe it</button></div>'); $('rNo').onclick = closeModal; $('rYes').onclick = () => { closeModal(); wipeFx(restart); }; };
