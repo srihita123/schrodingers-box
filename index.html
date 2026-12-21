@@ -624,7 +624,7 @@ const CH_MEL = [null,79,null,76,null,74,72,null, 81,null,null,79,76,null,74,null
 // ---- Doc Watson-style flatpicking with banjo twang (original tune) ----
 const DG = {root:43, alt:50, strum:[55,59,62,67], banjo:[67,71,74,79,74,71]}, DC = {root:48, alt:43, strum:[55,60,64,67], banjo:[67,72,76,79,76,72]}, DD = {root:50, alt:45, strum:[57,60,62,66], banjo:[66,69,72,74,72,69]};
 const DCH = [DG,DG,DC,DG,DD,DC,DG,DD];
-const BANJO_FILL = [0,1,0,1,0,1,0,0];
+const BANJO_FILL = [0,1,0,1,0,1,0,1];
 const BEND = {28:74, 60:74, 92:72, 124:69};
 const DMEL = (() => { const E4=64,G4=67,A4=69,Bb4=70,B4=71,C5=72,D5=74,E5=76,G5=79,Fs4=66,A3=57,B3=59,D4=62; const m = [
  [B4,4,1],[D5,2],[B4,2],[A4,2],[G4,6],
@@ -724,16 +724,16 @@ const TRACKS = {
   if(s%2) noiseN(g, t, 0.02, 0.02, 'highpass', 9000);
   if(s%16 === 12) nt(g, mf(45), t, sp*3, 'square', 0.02, 0.05);
  }},
- western:{bpm:104, div:4, len:128, play(s, t, g, sp){
+ western:{bpm:132, div:4, len:128, play(s, t, g, sp){
   const bar = Math.floor(s/16), pos = s%16, beat = Math.floor(pos/4), sub = s%4, ch = DCH[bar % 8];
-  const tt = t + (sub === 2 ? sp*0.33 : 0);
+  const tt = t + (sub === 2 ? sp*0.22 : 0);
   if(sub === 0){
-   if(beat === 0 || beat === 2) pluckStr(g, beat === 0 ? ch.root : ch.alt, t, 0.22, {dec:0.997});
-   else ch.strum.forEach((n,i) => pluckStr(g, n, t + i*0.014, 0.07, {dec:0.99, cut:0.28}));
+   if(beat === 0 || beat === 2) pluckStr(g, beat === 0 ? ch.root : ch.alt, t, 0.14, {dec:0.997, cut:0.35});
+   else ch.strum.forEach((n,i) => pluckStr(g, n, t + i*0.012, 0.035, {dec:0.99, cut:0.18}));
   }
-  const m = DMEL[s]; if(m) pluckStr(g, m[0], tt, 0.2, {dec:0.996, hammer:m[2]});
-  if(BANJO_FILL[bar % 8] && !m && (sub === 0 || sub === 2)) pluckStr(g, ch.banjo[(s/2|0) % ch.banjo.length], tt, 0.075, {dec:0.985, banjo:true});
-  if(BEND[s]) pluckStr(g, BEND[s], tt, 0.11, {dec:0.986, banjo:true, bend:2});
+  const m = DMEL[s]; if(m) pluckStr(g, m[0] + 12, tt, 0.2, {dec:0.985, hammer:m[2], banjo:true});
+  if(!m && (BANJO_FILL[bar % 8] ? true : (sub === 0 || sub === 2))) pluckStr(g, ch.banjo[s % ch.banjo.length], tt, 0.13, {dec:0.982, banjo:true});
+  if(BEND[s]) pluckStr(g, BEND[s] + 12, tt, 0.22, {dec:0.986, banjo:true, bend:2});
  }}
 };
 function music(name){
@@ -1158,7 +1158,7 @@ function journal(){
  $('jClose').onclick = closeModal;
 }
 function menu(){
- modal('<h3>Menu</h3><p style="font-size:13px">Version 23 · find, fly, tempt</p><div class="row2"><button class="btn ghost" type="button" id="mSound">Sound: '+(S.muted?'off':'on')+'</button><button class="btn ghost" type="button" id="mRestart">Screen wipe</button></div>'+(location.hash === '#playtest' ? '<button class="btn ghost" type="button" id="mLog">Playtest log</button>' : '')+'<button class="btn" type="button" id="mClose">Back to the lab</button>');
+ modal('<h3>Menu</h3><p style="font-size:13px">Version 24 · find, fly, tempt</p><div class="row2"><button class="btn ghost" type="button" id="mSound">Sound: '+(S.muted?'off':'on')+'</button><button class="btn ghost" type="button" id="mRestart">Screen wipe</button></div>'+(location.hash === '#playtest' ? '<button class="btn ghost" type="button" id="mLog">Playtest log</button>' : '')+'<button class="btn" type="button" id="mClose">Back to the lab</button>');
  if($('mLog')) $('mLog').onclick = showLog;
  $('mSound').onclick = () => { S.muted = !S.muted; save(); const w = MUS.want; if(S.muted) { music(null); MUS.want = w; } else { MUS.cur = null; music(w); } menu(); };
  $('mRestart').onclick = () => { modal('<h3>U want a screen wipe?</h3><p>It\'ll wipe out your abysmal progress. All of it.</p><div class="row2"><button class="btn ghost" type="button" id="rNo">No thanks</button><button class="btn" type="button" id="rYes">Wipe it</button></div>'); $('rNo').onclick = closeModal; $('rYes').onclick = () => { closeModal(); wipeFx(restart); }; };
