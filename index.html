@@ -740,7 +740,7 @@ function renderSlots(){
  $('combine').disabled = n !== 2; $('deploy').disabled = n !== 1;
 }
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.6 1.7 7.3L12 17.8 5.6 21.5l1.7-7.3L2 9.6 9 9z" fill="#3a2d40"/></svg>';
-function renderProg(){ $('prog').innerHTML = ['Locate','Lure','Capture'].map((l,i) => '<span class="'+(S.cleared.includes(i+1)?'done':'')+'" id="pg'+(i+1)+'">'+STAR+l+'</span>').join(''); }
+function renderProg(){ $('prog').innerHTML = ['Find','Fly','Tempt'].map((l,i) => '<span class="'+(S.cleared.includes(i+1)?'done':'')+'" id="pg'+(i+1)+'">'+STAR+l+'</span>').join(''); }
 function renderMission(){ $('mTitle').textContent = MISSION[S.stage][0]; $('mSub').textContent = MISSION[S.stage][1]; }
 function renderAll(newId){ renderInv(newId); renderSlots(); renderProg(); renderMission(); save(); }
 function showGame(){ $('s-title').hidden = true; $('s-game').hidden = false; renderAll(); hintNote(); music('lab'); if(!matchMedia('(prefers-reduced-motion: reduce)').matches){ wander(); clearInterval(window._wv); window._wv = setInterval(wander, 3000); } }
@@ -1069,7 +1069,7 @@ function journal(){
  $('jClose').onclick = closeModal;
 }
 function menu(){
- modal('<h3>Menu</h3><p style="font-size:13px">Version 18 · find, fly, tempt</p><div class="row2"><button class="btn ghost" type="button" id="mSound">Sound: '+(S.muted?'off':'on')+'</button><button class="btn ghost" type="button" id="mRestart">Screen wipe</button></div>'+(location.hash === '#playtest' ? '<button class="btn ghost" type="button" id="mLog">Playtest log</button>' : '')+'<button class="btn" type="button" id="mClose">Back to the lab</button>');
+ modal('<h3>Menu</h3><p style="font-size:13px">Version 19 · find, fly, tempt</p><div class="row2"><button class="btn ghost" type="button" id="mSound">Sound: '+(S.muted?'off':'on')+'</button><button class="btn ghost" type="button" id="mRestart">Screen wipe</button></div>'+(location.hash === '#playtest' ? '<button class="btn ghost" type="button" id="mLog">Playtest log</button>' : '')+'<button class="btn" type="button" id="mClose">Back to the lab</button>');
  if($('mLog')) $('mLog').onclick = showLog;
  $('mSound').onclick = () => { S.muted = !S.muted; save(); const w = MUS.want; if(S.muted) { music(null); MUS.want = w; } else { MUS.cur = null; music(w); } menu(); };
  $('mRestart').onclick = () => { modal('<h3>U want a screen wipe?</h3><p>It\'ll wipe out your abysmal progress. All of it.</p><div class="row2"><button class="btn ghost" type="button" id="rNo">No thanks</button><button class="btn" type="button" id="rYes">Wipe it</button></div>'); $('rNo').onclick = closeModal; $('rYes').onclick = () => { closeModal(); wipeFx(restart); }; };
