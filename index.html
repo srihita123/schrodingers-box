@@ -314,6 +314,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-o
 .lg{display:grid;grid-template-columns:3.2em 2.2em 7.5em minmax(0,1fr);gap:6px;padding:6px 8px;background:var(--raise);border-radius:8px}
 .lg span{color:var(--mute)}
 #lgTxt{width:100%;min-height:140px;background:var(--raise);color:var(--ink);border:1px solid var(--line);border-radius:10px;font:12px/1.4 Inter,sans-serif}
+#arena.fly{background:radial-gradient(1px 1px at 20% 30%,#fff8,transparent 2px),radial-gradient(1.5px 1.5px at 70% 60%,#fff6,transparent 3px),radial-gradient(circle at 50% 0%,#2c2048,#0b0812 70%);background-size:120px 160px,190px 230px,100% 100%}
+.yarn{position:absolute;border-radius:50%;background:repeating-linear-gradient(45deg,#ff6fa8 0 3px,#e8407a 3px 6px);box-shadow:0 0 10px #ff6fa866}
 </style>
 <div class="veil" id="dlg" hidden><div class="sheet" id="dlgSheet" role="button" tabindex="0" aria-label="Next line"><div class="who" id="dlgWho"></div><div class="line" id="dlgLine"></div><div class="tapnext"><button type="button" id="dlgSkip" class="skip">Skip</button><span>Tap to continue</span></div></div></div>
 <div class="veil modal" id="modal" hidden><div class="sheet" id="modalSheet"></div></div>
@@ -347,93 +349,86 @@ carrier:'<polygon points="4,12 9,8 28,8 23,12" fill="#d6dde3"/><rect x="4" y="12
 baited:'<polygon points="4,12 9,8 28,8 23,12" fill="#d6dde3"/><rect x="4" y="12" width="19" height="16" fill="#c98a4b"/><polygon points="23,12 28,8 28,24 23,28" fill="#9a6533"/><path d="M7 20c3-3 7-3 10 0l3-2v5l-3-2c-3 3-7 3-10 0z" fill="#7f9bb3"/>',
 mobilebait:'<path d="M4 14c4-6 12-6 17-1l4-4v11l-4-4c-5 5-13 4-17-2z" fill="#7f9bb3"/><rect x="5" y="20" width="20" height="3" rx="1" fill="#8b95a1"/><circle cx="9" cy="26" r="3" fill="#2c3238"/><circle cx="21" cy="26" r="3" fill="#2c3238"/>',
 cart:'<polygon points="4,10 9,6 28,6 23,10" fill="#7a4e26"/><rect x="4" y="10" width="19" height="12" fill="#c98a4b"/><polygon points="23,10 28,6 28,18 23,22" fill="#9a6533"/><circle cx="9" cy="25" r="3.5" fill="#2c3238"/><circle cx="21" cy="25" r="3.5" fill="#2c3238"/>',
+fan:'<circle cx="16" cy="14" r="11" fill="none" stroke="#8b95a1" stroke-width="2"/><path d="M16 14C14 8 16 5 19 6C21 8 19 12 16 14ZM16 14C22 13 25 15 24 18C22 20 18 18 16 14ZM16 14C13 19 10 21 8 19C7 16 11 15 16 14Z" fill="#5fe0d4"/><circle cx="16" cy="14" r="2" fill="#2c3238"/><rect x="14" y="25" width="4" height="4" fill="#5d6670"/><rect x="10" y="28" width="12" height="2" rx="1" fill="#5d6670"/>',
 taxi:'<rect x="4" y="9" width="22" height="14" rx="2" fill="#ffd23a"/><rect x="13" y="5" width="6" height="4" rx="1" fill="#1c2329"/><rect x="7" y="12" width="7" height="5" fill="#1e3a44"/><rect x="16" y="12" width="7" height="5" fill="#1e3a44"/><circle cx="9" cy="25" r="3" fill="#2c3238"/><circle cx="21" cy="25" r="3" fill="#2c3238"/>'
 };
 const svg = id => '<svg viewBox="0 0 32 32" aria-hidden="true">' + svgI(id) + '</svg>';
 
 const OBJ = {
-string:{n:'String'}, bell:{n:'Bell'}, camera:{n:'Camera'}, tuna:{n:'Tuna'}, battery:{n:'Battery'}, deadphone:{n:'Dead phone'}, balloons:{n:'Balloons'}, box:{n:'Cardboard box'},
-feather:{n:'Feather'}, mirror:{n:'Mirror'}, wheels:{n:'Wheels'}, blanket:{n:'Space blanket'},
-// act 1: find him. Each first idea makes a step; the cat says what it's missing.
-tripwire:{n:'Tripwire bell',inv:1,st:1,t:'Rings when something trips over it.',dep:"It rings. You hear it. You still can't see me."},
+string:{n:'String'}, bell:{n:'Bell'}, camera:{n:'Camera'}, battery:{n:'Battery'}, deadphone:{n:'Dead phone'}, mirror:{n:'Mirror'}, box:{n:'Cardboard box'},
+balloons:{n:'Balloons'}, wheels:{n:'Wheels'}, fan:{n:'Desk fan'},
+tuna:{n:'Tuna'}, feather:{n:'Feather'}, blanket:{n:'Space blanket'},
+// act 1: find him (sensors)
+tripwire:{n:'Tripwire bell',inv:1,st:1,t:'Rings when something trips over it.',dep:"It rings when I trip it. You'd hear me. You still can't see me."},
+noisycam:{n:'Noisy camera',inv:1,st:1,t:'A camera that dings at everything.',dep:"It dings at everything. Something has to trip it."},
 detector:{n:'Cat detector',inv:1,st:1,fin:1,t:'Hears him trip, then photographs him looking guilty.'},
-baitbox:{n:'Bait box',inv:1,st:1,t:'A box with tuna in it. Classic.',dep:"I'd eat the tuna and leave. You'd never see me, and I'd never stay."},
-tunacam:{n:'Tuna cam',inv:1,st:1,t:'A camera staring at an open tin of tuna.',dep:"I'd grab the tuna and vanish. Give me somewhere cozy to sit and eat."},
-baitcam:{n:'Bait cam',inv:1,st:1,fin:1,t:'He sits down to eat. The camera sees everything.'},
-phone:{n:'Working phone',inv:1,st:1,t:'It lives. Mostly.',dep:"It's a phone. Call me. I won't answer. Maybe get it up high."},
-ballooncam:{n:'Balloon camera',inv:1,st:1,t:'Aerial photos nobody can see.',dep:"Lovely photos up there. Which you can't see. No screen, genius."},
-satellite:{n:'Homemade satellite',inv:1,st:1,fin:1,t:'A phone on balloons, streaming live. NASA is furious.'},
+phone:{n:'Working phone',inv:1,st:1,t:'It lives. Mostly.',dep:"A working phone. Lovely. You still can't see around all this junk."},
+periscope:{n:'Periscope',inv:1,st:1,t:'A mirror angled into a camera. Sees around corners.',dep:"You can see around corners now. You just can't see the picture. Needs a screen."},
+spyphone:{n:'Periscope phone',inv:1,st:1,fin:1,t:'Peeks around junk and streams it to your screen.'},
+boxcam:{n:'Box cam',inv:1,st:1,t:'A camera hidden in a box. He loves boxes.',dep:"A camera in a box. I'd climb right in. It'll be dead by then, though. Needs power."},
+powercam:{n:'Powered camera',inv:1,st:1,t:'Runs all night.',dep:"It'll run all night. Out in the open. Hide it somewhere I'd love to sit."},
+stakeout:{n:'Stakeout box',inv:1,st:1,fin:1,t:'A cozy box that films whoever climbs in. Guess who.'},
 schrophone:{n:"Schrödinger's phone",inv:1,st:1,t:'Both working and broken until you check.',dep:"It's both working and broken. Mostly broken. Give it some power."},
-// act 2: lure him out from behind the moon
-wand:{n:'Feather wand',inv:1,st:2,t:"Twitches like it's alive.",dep:"You'd have to walk over and wave it. I'm behind a moon. Make it come to me."},
-floatfeather:{n:'Floating feather',inv:1,st:2,t:'Feather plus balloons. Held with what?',dep:"It floated away. Nothing was holding it."},
-lure:{n:'Flying lure',inv:1,st:2,fin:1,t:'Floats over and dangles just out of reach.'},
-teaser:{n:'Red dot',inv:1,st:2,fin:1,t:'Phone light off a mirror. Every cat\'s nemesis.'},
-fishline:{n:'Tuna on a string',inv:1,st:2,t:'Dangling fish.',dep:"Dangling tuna. I'm not coming over to get it. Float it to me. Or put it online."},
-catfish:{n:'Catfish',inv:1,st:2,fin:1,t:'A fake dating profile for a very attractive tuna.'},
-// act 3: bring him home
+// act 2: reach the moon (vehicles)
+balloonbox:{n:'Balloon box',inv:1,st:2,t:'A box on balloons. It floats!',dep:"It floats! Straight up. Forever. How are you going to steer?"},
+turbofan:{n:'Turbo fan',inv:1,st:2,t:'A battery-powered fan. Very windy.',dep:"Very windy. You need something to ride on."},
+airship:{n:'Box airship',inv:1,st:2,fin:1,t:'Balloons for lift, a fan for steering.'},
+cart:{n:'Box car',inv:1,st:2,t:'A cardboard car.',dep:"A car. In space. There's no road. It needs a push."},
+jetkart:{n:'Jet kart',inv:1,st:2,fin:1,t:'A box car with a fan strapped to the back. Whoosh.'},
+sail:{n:'Solar sail',inv:1,st:2,t:'A mirror on balloons. Catches sunlight.',dep:"Shiny. It catches sunlight. You need something to ride in."},
+mirrorbox:{n:'Shiny box',inv:1,st:2,t:'A box with a mirror on it.',dep:"A shiny box. Very nice. It's not going anywhere."},
+sailboat:{n:'Solar sailboat',inv:1,st:2,fin:1,t:'Rides on sunlight. Very scientific. Very pretty.'},
+// act 3: win him over (temptation)
+wand:{n:'Feather wand',inv:1,st:3,t:"Twitches like it's alive.",dep:"Twitchy. Cute. Smells like nothing. Make it smell like dinner."},
+fishline:{n:'Tuna on a string',inv:1,st:3,t:'Dangling fish.',dep:"Dangling tuna. Tempting. Not irresistible. Make it fun. Or post it online."},
+tunawand:{n:'Tuna wand',inv:1,st:3,fin:1,t:'A twitchy feather that smells like tuna. Illegal.'},
+catfish:{n:'Catfish',inv:1,st:3,fin:1,t:'A fake dating profile for a very attractive tuna.'},
 cozybox:{n:'Cozy box',inv:1,st:3,t:'A box lined with his own blanket.',dep:"Comfy. Empty. Why would I go in?"},
+tunabox:{n:'Tuna box',inv:1,st:3,t:'A box with tuna in it.',dep:"I'd eat the tuna and leave. It needs to feel like home."},
 cozytrap:{n:'Cozy trap',inv:1,st:3,fin:1,t:'Smells like home, has tuna. He was never going to resist.'},
-cart:{n:'Box car',inv:1,st:3,t:'A cardboard car.',dep:"An empty car. What's in it for me?"},
-taxi:{n:'Cat taxi',inv:1,st:3,fin:1,t:'Tuna in the back seat. He gets in, you drive.'},
-featherbox:{n:'Feather in a box',inv:1,st:3,t:'A feather lying in a box.',dep:"A feather just lying there? Boring. Make it dance."},
-playhouse:{n:'Playhouse',inv:1,st:3,fin:1,t:'A box with a toy twitching inside. Deeply unfair.'},
-dinnerbell:{n:'Dinner bell',inv:1,st:1,t:'Ding. Dinner is served.',dep:"Ding! Dinner! I come running, eat, and leave before you look. Shame nobody was watching."},
-jinglewand:{n:'Jingle wand',inv:1,st:2,t:'A feather wand that jingles. Every cat toy ever.',dep:"Jingly. Twitchy. Still over there, and I'm behind a moon. Make it come to me."},
-disco:{n:'Disco ball',inv:1,st:2,t:'Mirror on balloons. Very festive.',dep:"Pretty. It's pitch dark behind a moon, though. Needs a light."},
-carrybox:{n:'Carry box',inv:1,st:3,t:'A box with a string handle.',dep:"A handle. Great. Now give me a reason to get in."},
-doorbell:{n:'Doorbell box',inv:1,st:3,t:'A box with a bell on it.',dep:"A box with a doorbell. I'd ring it and run. Obviously."},
-cozycar:{n:'Cozy box car',inv:1,st:3,t:'A blanket-lined car. First class.',dep:"Comfy, and it drives. Still nothing in it for me."},
-luxtaxi:{n:'Luxury cat taxi',inv:1,st:3,fin:1,t:'Heated seats, his own blanket, tuna service. He tips.'},
-alarmbox:{n:'Alarmed bait box',inv:1,st:1,t:'Rings whenever someone eats the tuna.',dep:"It rings while I eat. Lovely dinner music. You still can't see me."},
-phonecam:{n:'Phone with a camera',inv:1,st:1,t:'Two cameras. Very well documented ground.',dep:"Two cameras, both on the ground. I'm not on the ground."},
-fishwand:{n:'Tuna wand',inv:1,st:2,t:'Twitchy tuna on a stick.',dep:"Twitchy tuna. Delicious. Still over there. Make it come to me."}
+flyfish:{n:'Flying fish',inv:1,st:3,t:'Floating tuna.',dep:"Floating tuna. It drifts off. Tie it to something."}
 };
 const INVENTIONS = Object.keys(OBJ).filter(k => OBJ[k].inv);
-const START = ['string','bell','camera','tuna','battery','deadphone','balloons','box'];
-const UNLOCK = {2:['feather','mirror'], 3:['wheels','blanket']};
+const START = ['string','bell','camera','battery','deadphone','mirror','box'];
+const UNLOCK = {2:['balloons','wheels','fan'], 3:['tuna','feather','blanket']};
 const key = (a,b) => [a,b].sort().join('+');
 const R = {}, MADE = {};
 // [a, b, result, earliest act]. The first recipe listed for each result is the one hints name.
-[['string','bell','tripwire'],['tripwire','camera','detector'],
- ['tuna','box','baitbox'],['baitbox','camera','baitcam'],['tuna','camera','tunacam'],['tunacam','box','baitcam'],
- ['battery','deadphone','phone'],['phone','balloons','satellite'],['camera','balloons','ballooncam'],['ballooncam','phone','satellite'],
+[['string','bell','tripwire'],['tripwire','camera','detector'],['bell','camera','noisycam'],['noisycam','string','detector'],
+ ['battery','deadphone','phone'],['phone','mirror','spyphone'],['mirror','camera','periscope'],['periscope','phone','spyphone'],
  ['deadphone','box','schrophone'],['schrophone','battery','phone'],
- ['feather','string','wand',2],['wand','balloons','lure'],['feather','balloons','floatfeather',2],['floatfeather','string','lure'],
- ['mirror','phone','teaser',2],['tuna','string','fishline',2],['fishline','phone','catfish'],['fishline','balloons','lure'],
- ['box','blanket','cozybox',3],['cozybox','tuna','cozytrap'],['baitbox','blanket','cozytrap',3],
- ['wheels','box','cart',3],['cart','tuna','taxi'],['cart','baitbox','taxi'],
- ['wand','box','playhouse',3],
- ['cozybox','wheels','cozycar',3],['cart','blanket','cozycar',3],['cozybox','cart','cozycar'],['cozycar','tuna','luxtaxi'],['cozytrap','wheels','luxtaxi'],['cozytrap','cart','luxtaxi'],['taxi','blanket','luxtaxi'],['cozycar','baitbox','luxtaxi'],
- ['baitbox','wheels','taxi',3],
- ['bell','tuna','dinnerbell'],['dinnerbell','camera','baitcam'],['dinnerbell','box','baitbox'],
- ['bell','wand','jinglewand',2],['jinglewand','balloons','lure'],['mirror','balloons','disco',2],['disco','phone','teaser'],['mirror','phonecam','teaser',2],
- ['box','string','carrybox',3],['carrybox','tuna','cozytrap'],['carrybox','blanket','cozybox'],['cart','wand','playhouse'],['box','bell','doorbell',3],['wand','cozybox','playhouse'],['featherbox','wand','playhouse'],
- ['tripwire','baitbox','alarmbox'],['alarmbox','camera','baitcam'],['tunacam','tripwire','detector'],['phone','camera','phonecam'],['phonecam','balloons','satellite'],
- ['wand','fishline','fishwand',2],['fishwand','balloons','lure'],['mirror','satellite','teaser',2],['fishline','satellite','catfish'],['feather','box','featherbox',3],['featherbox','string','playhouse']
+ ['box','camera','boxcam'],['boxcam','battery','stakeout'],['battery','camera','powercam'],['powercam','box','stakeout'],
+ ['box','balloons','balloonbox',2],['balloonbox','fan','airship'],['battery','fan','turbofan',2],['balloonbox','turbofan','airship'],['turbofan','balloons','airship'],
+ ['wheels','box','cart',2],['cart','fan','jetkart'],['cart','turbofan','jetkart'],
+ ['mirror','balloons','sail',2],['sail','box','sailboat'],['mirror','box','mirrorbox',2],['mirrorbox','balloons','sailboat'],
+ ['feather','string','wand',3],['wand','tuna','tunawand'],['tuna','string','fishline',3],['fishline','feather','tunawand'],
+ ['fishline','camera','catfish'],['fishline','phone','catfish'],['fishline','spyphone','catfish'],
+ ['box','blanket','cozybox',3],['cozybox','tuna','cozytrap'],['tuna','box','tunabox',3],['tunabox','blanket','cozytrap'],
+ ['tuna','balloons','flyfish',3],['flyfish','string','fishline']
 ].forEach(([a,b,o,m]) => { R[key(a,b)] = {o, m: m||1}; if(!MADE[o]) MADE[o] = [a,b]; });
 const svgI = id => ICON[id] || (MADE[id] ? '<g transform="translate(0 2) scale(.6)">'+svgI(MADE[id][0])+'</g><g transform="translate(13 12) scale(.6)">'+svgI(MADE[id][1])+'</g>' : '');
 
 const NEAR = {};
 [['string','camera','detector',"A camera on a string. It needs to know when I walk past. Something that rings."],
- ['deadphone','balloons','satellite',"A dead phone in the sky. Still dead."],
- ['deadphone','camera','satellite',"That phone could be useful. If it were alive."],
- ['tuna','phone','catfish',"A phone and a fish. Weird. It needs to dangle first."],
- ['mirror','battery','teaser',"A mirror needs a light to bounce. Batteries don't glow on their own."],
- ['mirror','camera','teaser',"A flash off a mirror. One flash. I need a light that stays on."],
- ['wheels','tuna','taxi',"Tuna on wheels? Where would I sit?"],
+ ['deadphone','mirror','spyphone',"A mirror and a dead phone. One of those needs charging."],
+ ['deadphone','camera','spyphone',"That phone could be useful. If it were alive."],
+ ['battery','box','stakeout',"A box with a battery in it. What's it powering?"],
+ ['fan','box','airship',"A box with a fan. Blowy. It needs to get off the ground first."],
+ ['wheels','fan','jetkart',"A fan on wheels. Where would you sit?"],
+ ['wheels','balloons','airship',"Floating wheels. Bold. What are you riding in?"],
+ ['feather','tuna','tunawand',"A tuna wearing a feather. Fashion. It needs a string to dance."],
+ ['tuna','camera','catfish',"A gorgeous photo of tuna. It needs to dangle first."],
  ['blanket','tuna','cozytrap',"A tuna burrito. It needs walls."]].forEach(([a,b,t,l]) => NEAR[key(a,b)] = [t,l]);
 
 const QUIP = {};
-[['tuna','tuna',"That's just more tuna. I respect it."],['string','mirror',"You've invented a very sad necklace."],
- ['bell','bell',"Now it's a duet. Still not catching me."],['deadphone','tuna',"That phone has been through enough."],
- ['balloons','box',"Cute. Mine has rockets."],['battery','bell',"Now it rings forever. Who is this for?"],
- ['feather','feather',"Congratulations, you've built half a bird."],['mirror','mirror',"An infinite hallway of your mistakes."],
- ['wheels','wheels',"A cart with no cart."],['balloons','balloons',"Party's over. You still haven't found me."],
- ['feather','tuna',"A tuna with a hat. Fashion."],
- ['battery','camera',"A very charged camera. Still can't see me."],['blanket','blanket',"That's my cape. Both of them. Give them back."],
+[['string','mirror',"You've invented a very sad necklace."],['bell','bell',"Now it's a duet. Still not catching me."],
+ ['battery','bell',"Now it rings forever. Who is this for?"],['mirror','mirror',"An infinite hallway of your mistakes."],
  ['deadphone','deadphone',"Two dead phones. A tiny graveyard."],['string','string',"Longer string. Same problem."],
- ['box','box',"A bigger box. Flattering, but I already have one."],['tuna','battery',"Electric tuna. Absolutely not."]].forEach(([a,b,l]) => QUIP[key(a,b)] = l);
+ ['box','box',"A bigger box. Flattering, but I already have one."],['balloons','balloons',"Party's over. You still haven't reached me."],
+ ['wheels','wheels',"A cart with no cart."],['fan','fan',"Twice the breeze. Zero progress."],['tuna','tuna',"That's just more tuna. I respect it."],
+ ['feather','feather',"Congratulations, you've built half a bird."],['blanket','blanket',"That's my cape. Both of them. Give them back."],
+ ['bell','tuna',"Dinner bell. I'm not a dog."],['fan','tuna',"Airborne tuna smell. The whole moon smells like lunch now."],
+ ['battery','tuna',"Electric tuna. Absolutely not."],['mirror','tuna',"A tuna admiring itself. Relatable."]].forEach(([a,b,l]) => QUIP[key(a,b)] = l);
 const POOL = ["Interesting. Wrong, but interesting.","That's not an invention, that's a pile.","Bold. Incorrect, but bold.",
 "Do it again. I wasn't watching.","Somewhere a physicist just sighed.","I've seen better engineering in a litter box.",
 "That combination exists in no universe. I checked. All of them.","You were both right and wrong until I looked. I looked. Wrong.",
@@ -441,17 +436,17 @@ const POOL = ["Interesting. Wrong, but interesting.","That's not an invention, t
 "Scientists everywhere are confused. Mostly by you.","Fascinating. Try again."];
 
 const HINTS = {
-1:["You'll never find me. Unless you could hear me, smell me, or spot me from above. Which you can't.",
-   "Something that rings when I trip over it. A snack I'd sit down to eat. A phone that actually works. Not that I'm helping.",
-   "Whatever you build, you'd still need to SEE me. Cameras exist. Ugh."],
-2:["I'm hiding behind a moon. I don't go to things. Things come to me.",
-   "Things on strings twitch like they're alive. Things tied to balloons float. Irrelevant facts.",
-   "Small dots of light? Don't. And I would never fall for a fake dating profile. Never."],
-3:["Nothing can hold me. Except boxes. Present company included.",
-   "I'll get into a box that's comfy and has tuna. Or a box that goes vroom and has tuna. Tuna is a theme.",
-   "Or a box with a toy twitching inside. That one's just unfair."]
+1:["You'll never find me in all this junk. Unless something rang when I walked by. Or you could see around corners.",
+   "A bell is just a bell until something trips it. A camera's useless if it dies, or if nobody sees the picture.",
+   "Cats love boxes. Cameras love batteries. Phones love being charged. Not that I'm helping."],
+2:["I'm on the moon. Good luck walking.",
+   "Balloons make things float. Wheels make things roll. Fans go whoosh. Physics.",
+   "Floating is useless if you can't steer. And everything needs something to ride in."],
+3:["You can't bribe me. Mostly.",
+   "Twitchy things are fun. Tuna is delicious. A twitchy thing that smells like tuna? Illegal.",
+   "And I'd never fall for a fake dating profile. Or a blanket fort with snacks. Never."]
 };
-const ROUTES = {1:[['tripwire','detector'],['baitbox','baitcam'],['phone','satellite']], 2:[['wand','lure'],['phone','teaser'],['fishline','catfish']], 3:[['cozybox','cozytrap'],['cart','taxi'],['wand','playhouse']]};
+const ROUTES = {1:[['tripwire','detector'],['phone','spyphone'],['boxcam','stakeout']], 2:[['balloonbox','airship'],['cart','jetkart'],['sail','sailboat']], 3:[['wand','tunawand'],['fishline','catfish'],['cozybox','cozytrap']]};
 function explicitHint(){
  const rs = ROUTES[S.stage], has = id => S.found.includes(id);
  const done = rs.find(r => has(r[1]));
@@ -463,15 +458,15 @@ function explicitHint(){
 }
 function hintNote(){ const n = S.hb||0; $('hintBtn').textContent = n === 0 ? 'Hint' : n < 3 ? 'More' : n === 3 ? 'Crack him' : 'Again'; }
 const MISSION = {
-1:['Act 1 · Find him','Build something that can find him, deploy it, then hunt him down.'],
-2:['Act 2 · Lure him out','He is hiding with your present. Build a lure, then lead him out.'],
-3:['Act 3 · Bring him home','Build something to bring him home, then talk him into it.']
+1:['Act 1 · Find him','Build something that can spot him in the junkyard.'],
+2:['Act 2 · Reach the moon','He parked on the moon. Build something that can fly you there.'],
+3:['Act 3 · Win him over','Build something he cannot resist, then lead him to you.']
 };
 
 // ---------- state ----------
 const fresh = () => ({v:1,streak:0,t0:0,name:'',phase:'title',stage:1,found:[],how:{},order:START.slice(),slots:[null,null],used:[],spec:[],pr:{},muted:false,cleared:[]});
 let S = fresh();
-const SK = 'sbox-v1';
+const SK = 'sbox-v2';
 function save(){ try{ localStorage.setItem(SK, JSON.stringify(S)); }catch(e){} }
 function loadLocal(){ try{ const d = JSON.parse(localStorage.getItem(SK)||'null'); if(d && d.v===1) return d; }catch(e){} return null; }
 
@@ -702,7 +697,7 @@ function combine(){
  const [a,b] = S.slots; if(!a || !b) return; lastTap = Date.now();
  const k = key(a,b), rec = R[k], out = rec && rec.o, pair = nm(a) + ' + ' + nm(b);
  S.slots = [null,null];
- if(rec && rec.m > S.stage && !S.found.includes(out)){ L('too early', pair); sfx('near'); sayNow("Ooh, good thinking. Too early, though. Hold that thought."); renderSlots(); save(); return; }
+ if(rec && rec.m > S.stage && !S.found.includes(out)){ L('too early', pair); sfx('near'); sayNow("Good idea. Wrong moment. Save it for later."); renderSlots(); save(); return; }
  if(out){
   if(S.found.includes(out)){ L('already made', pair + ' → ' + OBJ[out].n); sfx('fail'); sayNow("You already made that. I remember. I remember everything."); renderSlots(); save(); return; }
   L('made', pair + ' → ' + OBJ[out].n); discover(out, a, b); return;
@@ -756,13 +751,13 @@ function catHead(v, scarf, bare){
  return '<svg viewBox="0 0 100 100">'+(bare?'':'<rect width="100" height="100" rx="12" fill="#1b1424"/>')+earL+earR+'<ellipse cx="50" cy="58" rx="32" ry="27" fill="#5a5e6d"/><path d="M33 56 Q40 50 47 56 Q40 60 33 56Z M53 56 Q60 50 67 56 Q60 60 53 56Z" fill="#ffd25a"/><path d="M32 53 L48 54 M52 54 L68 52" stroke="#2b2d36" stroke-width="2.5"/><ellipse cx="40" cy="56.5" rx="1.6" ry="3" fill="#15100c"/><ellipse cx="60" cy="56.5" rx="1.6" ry="3" fill="#15100c"/><path d="M47 65 L53 65 L50 69Z" fill="#e8a7a0"/><path d="M42 73 Q47 77 50 72 Q55 78 61 70" stroke="#2b2d36" stroke-width="2" fill="none"/><path d="M30 84 Q50 94 70 84" stroke="'+(scarf||'#e8402a')+'" stroke-width="7" fill="none"/></svg>';
 }
 const shuffle = a => { const b = a.slice(); for(let i=b.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [b[i],b[j]] = [b[j],b[i]]; } return b; };
-function puzzle(st, id){ if(st===1) hunt(id); else if(st===2) chase(id); else talk(id); }
+function puzzle(st, id){ if(st===1) hunt(id); else if(st===2) flight(id); else chase(id); }
 
 // ---------- act 2: the chase ----------
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function bubble(host, x, y, text){ const b = document.createElement('div'); b.className = 'bub'; b.textContent = text; b.style.left = x+'px'; b.style.top = y+'px'; host.appendChild(b); setTimeout(() => b.remove(), 2400); }
 function chase(id){
- dialogue([['MC',"He's hiding behind the moon with your present and his stolen stars."],['MC',"Drag your " + OBJ[id].n.toLowerCase() + " near the moon to tempt him out, then lead him into the circle and keep him there."],['MC',"Steer him around the asteroids. Keep it moving or he gets bored. Too fast and he gets suspicious."],['CAT',"I'm not going to chase it. I'm a sophisticated being."]], () => {
+ dialogue([['MC',"He's hiding behind a moon rock with your present and his stolen stars."],['MC',"Drag your " + OBJ[id].n.toLowerCase() + " near the moon to tempt him out, then lead him into the circle and keep him there."],['MC',"Steer him around the asteroids. Keep it moving or he gets bored. Too fast and he gets suspicious."],['CAT',"I'm not going to chase it. I'm a sophisticated being."]], () => {
   music('chase'); const W = innerWidth, H = innerHeight, mr = Math.min(W,H)*0.11, mx = W*0.76, my = H*0.3, rr = Math.max(54, Math.min(W,H)*0.12);
   const A = document.createElement('div'); A.id = 'arena';
   let stars = ''; for(let i=0;i<5;i++){ const an = i*1.2+0.3; stars += '<svg class="stash" viewBox="0 0 24 24" style="left:'+(mx+Math.cos(an)*mr*0.9-9)+'px;top:'+(my+Math.sin(an)*mr*0.9-9)+'px"><path d="M12 2l3 7 7 .6-5.3 4.6 1.7 7.3L12 17.8 5.6 21.5l1.7-7.3L2 9.6 9 9z" fill="#ffd25a"/></svg>'; }
@@ -811,7 +806,7 @@ function chase(id){
     const inside = flee <= 0 && !bored && dist(cat, rp) < rr-12;
     held = inside ? held + dt : Math.max(0, held - dt*0.8);
     ringEl.classList.toggle('hot', inside); $('cBar').style.width = Math.min(100, held/4*100) + '%';
-    if(held >= 4 && !done){ done = true; L('chase', 'led him into the circle'); cancelAnimationFrame(raf); quip("I was going this way anyway."); sfx('win'); setTimeout(() => { A.remove(); clearStage(2); }, 1300); return; }
+    if(held >= 4 && !done){ done = true; L('chase', 'led him into the circle'); cancelAnimationFrame(raf); quip("I was going this way anyway."); sfx('win'); setTimeout(() => { A.remove(); talk(id); }, 1300); return; }
    }
    catEl.style.transform = 'translate('+(cat.x-32)+'px,'+(cat.y-32)+'px)';
    lureEl.style.transform = 'translate('+(lure.x-25)+'px,'+(lure.y-25)+'px)';
@@ -821,9 +816,44 @@ function chase(id){
  });
 }
 
+// ---------- act 2: fly to the moon ----------
+function flight(id){
+ dialogue([['MC',"Your " + OBJ[id].n.toLowerCase() + " is ready. Fly it to the moon."],['MC',"Drag left and right to dodge the asteroids. Every hit knocks you back."],['CAT',"I'll be throwing things. Obviously."]], () => {
+  music('chase');
+  const W = innerWidth, H = innerHeight, LEN = 2600, shipY = H*0.8;
+  const A = document.createElement('div'); A.id = 'arena'; A.className = 'fly';
+  A.innerHTML = '<div class="hud"><h3>Fly to the moon</h3><p id="fHelp">Drag to steer.</p><div class="bar"><i id="fBar"></i></div></div><div class="moon" id="fMoon"></div><div id="fRocks"></div><div class="sprite" id="fShip" style="width:60px;height:60px;z-index:4">'+svg(id)+'</div>';
+  document.body.appendChild(A);
+  const ship = {x:W/2}, rocks = [], rocksEl = $('fRocks'), shipEl = $('fShip'), moon = $('fMoon');
+  let target = W/2, p = 0, inv = 0, spawn = 0, throwT = 3, last = performance.now(), raf, done = false, sky = 0, lastSay = 0;
+  function quip(t){ const n = performance.now(); if(n - lastSay > 1800){ bubble(A, ship.x, shipY - 40, t); lastSay = n; } }
+  const move = e => { target = e.clientX; };
+  A.addEventListener('pointerdown', move); A.addEventListener('pointermove', move);
+  function add(x, r, vy, vx, yarn){ const el = document.createElement('div'); el.className = yarn ? 'yarn' : 'rock'; el.style.width = el.style.height = (2*r)+'px'; el.style.zIndex = 3; if(!yarn) el.style.borderRadius = (Math.random() < .7 ? '50%' : '35% 45% 40% 50%'); rocksEl.appendChild(el); rocks.push({el, x, y:-r-10, r, vy, vx, yarn}); }
+  function frame(now){
+   const dt = Math.min(0.05, (now-last)/1000); last = now;
+   p += 150*dt; sky += 150*dt; A.style.backgroundPosition = '0 '+sky*0.3+'px, 0 '+sky*0.6+'px, 0 0';
+   const dx = target - ship.x; ship.x += Math.sign(dx)*Math.min(Math.abs(dx), 520*dt);
+   spawn -= dt; if(spawn <= 0){ spawn = 0.42 + Math.random()*0.3; add(30 + Math.random()*(W-60), 16 + Math.random()*20, 170 + Math.random()*120, (Math.random()-.5)*40); }
+   throwT -= dt; if(throwT <= 0 && p < LEN-300){ throwT = 3.5 + Math.random()*2; add(ship.x + (Math.random()-.5)*40, 13, 300, 0, true); quip(['Catch!','Yarn ball, incoming!','Oops. My paw slipped.'][Math.floor(Math.random()*3)]); }
+   if(inv > 0){ inv -= dt; shipEl.style.opacity = Math.floor(inv*10)%2 ? .35 : 1; } else shipEl.style.opacity = 1;
+   for(let i = rocks.length-1; i >= 0; i--){ const k = rocks[i]; k.y += k.vy*dt; k.x += k.vx*dt; k.el.style.transform = 'translate('+(k.x-k.r)+'px,'+(k.y-k.r)+'px)';
+    if(k.y > H + 60){ k.el.remove(); rocks.splice(i,1); continue; }
+    if(inv <= 0 && Math.hypot(k.x-ship.x, k.y-shipY) < k.r + 22){ inv = 1.2; p = Math.max(0, p - 260); sfx('fail'); L('flight', k.yarn ? 'hit by yarn' : 'hit an asteroid'); quip(k.yarn ? 'Bonk. Got you.' : ['Ouch. Rough flight?','Did you just hit a rock? In SPACE?','Bonk.'][Math.floor(Math.random()*3)]); k.el.remove(); rocks.splice(i,1); }
+   }
+   const f = Math.min(1, p/LEN); $('fBar').style.width = f*100+'%';
+   const ms = 40 + f*f*260; moon.style.width = moon.style.height = ms+'px'; moon.style.left = (W/2 - ms/2)+'px'; moon.style.top = (90 - ms*0.35 + f*40)+'px';
+   shipEl.style.transform = 'translate('+(ship.x-30)+'px,'+(shipY-30)+'px) rotate('+Math.max(-20, Math.min(20, dx*0.08))+'deg)';
+   if(p >= LEN && !done){ done = true; L('flight', 'reached the moon'); sfx('win'); $('fHelp').textContent = 'Touchdown!'; cancelAnimationFrame(raf); setTimeout(() => { A.remove(); clearStage(2); }, 1200); return; }
+   raf = requestAnimationFrame(frame);
+  }
+  raf = requestAnimationFrame(frame);
+ });
+}
+
 // ---------- act 1: flashlight hunt ----------
 function hunt(id){
- const intro = {detector:"Your detector picked up movement in the space junkyard. Then the lights went out.", baitcam:"The bait worked. Something is eating tuna in the space junkyard. Then the lights went out.", satellite:"Your satellite spotted him in the space junkyard. Then he cut the lights."}[id];
+ const intro = {detector:"Your detector picked up movement in the space junkyard. Then the lights went out.", spyphone:"Your periscope spotted ears behind the junk. Then he cut the lights.", stakeout:"Something climbed into your stakeout box. Then the lights went out."}[id];
  dialogue([['MC', intro],['MC',"Drag to shine your light. He only moves when you're not looking at him. Keep your light on the real one to catch him."],['MC',"Careful. He brought quantum duplicates."],['CAT',"Spooky. I love it."]], () => {
   music('hunt'); const W = innerWidth, H = innerHeight, top = 120;
   const G = document.createElement('div'); G.id = 'hunt';
@@ -897,7 +927,7 @@ const TALK = [
   ["Because there's a sequel and you're in it.",0,"...Tempting. Still no."]]]
 ];
 function talk(id){
- dialogue([['MC',"Your " + OBJ[id].n.toLowerCase() + " worked. He's cornered, and he's still clutching your present."],['CAT',"Let's talk. Come any closer and one kick I'll give you."],['CAT',"Convince me."]], () => {
+ dialogue([['MC',"He followed your " + OBJ[id].n.toLowerCase() + " right to you. He's still clutching your present."],['CAT',"Let's talk. Come any closer and one kick I'll give you."],['CAT',"Convince me."]], () => {
   music('talk'); const G = document.createElement('div'); G.id = 'talk';
   G.innerHTML = '<div class="tk"><div class="hud2"><h3>Talk him down</h3><span>His smugness</span><div class="bar"><i id="tSmug" style="width:100%"></i></div></div><div class="tcat">'+catHead('real','#e8402a',true)+'</div><div class="tsay" id="tSay" aria-live="polite"></div><div class="choices" id="tOpts"></div></div>';
   document.body.appendChild(G);
@@ -921,18 +951,19 @@ function talk(id){
 function clearStage(st){
  L('act cleared', 'Act ' + st); if(st < 3) music('lab'); S.cleared.push(st); renderProg(); save();
  if(st===1){
-  dialogue([['CAT',"Okay, you found me. Finding isn't catching."],['SYS','Subject has fled. Debris detected.'],
-   ['MC',"He dropped a feather and a mirror on the way out. He still has your present."],
-   ['MC',"He's stashing it with his stolen stars, somewhere dark and cold. Let's lure him into the open."]], () => {
+  dialogue([['CAT',"Fine, you spotted me. Spotting isn't catching."],['SYS','Subject has launched toward the moon.'],
+   ['MC',"He's parked on the moon with your present. We need to get up there."],
+   ['MC',"I found balloons, a set of wheels and a desk fan. Build something that flies."],['CAT',"You? Fly? Adorable."]], () => {
     S.stage = 2; S.hb = 0; hintNote(); S.order.push(...UNLOCK[2]); S.order = shuffle(S.order); hintLevel = 0; lastProgress = Date.now();
-    renderAll('feather'); say("I organized your supplies for you. You're welcome.");
+    renderAll('balloons'); say("I organized your supplies for you. You're welcome.");
     const pg = $('pg1'); if(pg){ pg.classList.add('gone'); setTimeout(() => { pg.classList.remove('gone'); say("Relax. I put your star back."); }, 3200); }
     save();
   });
  } else if(st===2){
-  dialogue([['CAT',"I wasn't lured. I was curious. That's different."],['SYS','Subject has jettisoned cargo to increase speed.'],
-   ['MC',"Spare wheels. And his space blanket cape snagged on your trap."],['MC',"Last step: bring him home. Gently. Present first."],['CAT',"Make me."]], () => {
-    S.stage = 3; S.hb = 0; hintNote(); S.order.push(...UNLOCK[3]); hintLevel = 0; lastProgress = Date.now(); renderAll('wheels'); say("You'll never catch me. Probably. Possibly."); save();
+  dialogue([['CAT',"You flew here in THAT? ...Okay. Respect."],['SYS','Landing successful. Mostly.'],
+   ['MC',"He's hiding behind a moon rock with your present. Time to tempt him out."],
+   ['MC',"I packed tuna, a feather, and that space blanket he dropped."],['CAT',"You can't bribe me. ...What kind of tuna?"]], () => {
+    S.stage = 3; S.hb = 0; hintNote(); S.order.push(...UNLOCK[3]); hintLevel = 0; lastProgress = Date.now(); renderAll('tuna'); say("I'm not hungry. Just so you know."); save();
   });
  } else {
   dialogue([['CAT',"Here. Your present. I barely unwrapped it."],['SYS','Subject contained. Present recovered.'],['SYS','Observation complete. Collapsing wave funct—']], ending);
@@ -975,7 +1006,7 @@ function journal(){
  $('jClose').onclick = closeModal;
 }
 function menu(){
- modal('<h3>Menu</h3><p style="font-size:13px">Version 14 · music on</p><div class="row2"><button class="btn ghost" type="button" id="mSound">Sound: '+(S.muted?'off':'on')+'</button><button class="btn ghost" type="button" id="mRestart">Screen wipe</button></div>'+(location.hash === '#playtest' ? '<button class="btn ghost" type="button" id="mLog">Playtest log</button>' : '')+'<button class="btn" type="button" id="mClose">Back to the lab</button>');
+ modal('<h3>Menu</h3><p style="font-size:13px">Version 15 · find, fly, tempt</p><div class="row2"><button class="btn ghost" type="button" id="mSound">Sound: '+(S.muted?'off':'on')+'</button><button class="btn ghost" type="button" id="mRestart">Screen wipe</button></div>'+(location.hash === '#playtest' ? '<button class="btn ghost" type="button" id="mLog">Playtest log</button>' : '')+'<button class="btn" type="button" id="mClose">Back to the lab</button>');
  if($('mLog')) $('mLog').onclick = showLog;
  $('mSound').onclick = () => { S.muted = !S.muted; save(); const w = MUS.want; if(S.muted) { music(null); MUS.want = w; } else { MUS.cur = null; music(w); } menu(); };
  $('mRestart').onclick = () => { modal('<h3>U want a screen wipe?</h3><p>It\'ll wipe out your abysmal progress. All of it.</p><div class="row2"><button class="btn ghost" type="button" id="rNo">No thanks</button><button class="btn" type="button" id="rYes">Wipe it</button></div>'); $('rNo').onclick = closeModal; $('rYes').onclick = () => { closeModal(); wipeFx(restart); }; };
