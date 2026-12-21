@@ -23,6 +23,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-o
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="rockg" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#8f8798"/><stop offset=".6" stop-color="#5e5768"/><stop offset="1" stop-color="#3a3442"/></radialGradient></defs></svg>
 <div id="app">
 
 <style>
@@ -294,7 +295,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-o
 .ears{position:absolute;width:14%;height:10%;z-index:4;transition:left .35s ease,bottom .35s ease;opacity:0}
 #hunt,#talk{position:fixed;inset:0;z-index:15;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;background:radial-gradient(circle at 30% 30%,#2a2140,#0b0812 75%)}
 #hunt .field,#hunt .cats{position:absolute;inset:0}
-.rock{position:absolute;background:radial-gradient(circle at 35% 30%,#6b6475,#2c2733);box-shadow:inset -6px -8px 0 #0004}
+.rock{position:absolute;background:none}
+.rock svg{width:100%;height:100%;display:block;overflow:visible;animation:spin 12s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.thrust{position:absolute;left:50%;bottom:-14px;width:14px;height:20px;margin-left:-7px;border-radius:50% 50% 50% 50% / 30% 30% 70% 70%;background:radial-gradient(circle at 50% 30%,#fff1c2,#ffb000 45%,#ff5a1a 75%,transparent 80%);animation:flick .12s steps(2) infinite;transform-origin:50% 0}
+.tumble{animation:tumble .6s ease}
+@keyframes tumble{to{transform:rotate(540deg)}}
 .hcat{position:absolute;left:0;top:0;width:60px;height:60px;transition:opacity .2s}
 .hcat.poof{animation:poof .4s forwards}
 @keyframes poof{to{opacity:0;transform:scale(1.6)}}
@@ -352,6 +358,55 @@ cart:'<polygon points="4,10 9,6 28,6 23,10" fill="#7a4e26"/><rect x="4" y="10" w
 fan:'<circle cx="16" cy="14" r="11" fill="none" stroke="#8b95a1" stroke-width="2"/><path d="M16 14C14 8 16 5 19 6C21 8 19 12 16 14ZM16 14C22 13 25 15 24 18C22 20 18 18 16 14ZM16 14C13 19 10 21 8 19C7 16 11 15 16 14Z" fill="#5fe0d4"/><circle cx="16" cy="14" r="2" fill="#2c3238"/><rect x="14" y="25" width="4" height="4" fill="#5d6670"/><rect x="10" y="28" width="12" height="2" rx="1" fill="#5d6670"/>',
 taxi:'<rect x="4" y="9" width="22" height="14" rx="2" fill="#ffd23a"/><rect x="13" y="5" width="6" height="4" rx="1" fill="#1c2329"/><rect x="7" y="12" width="7" height="5" fill="#1e3a44"/><rect x="16" y="12" width="7" height="5" fill="#1e3a44"/><circle cx="9" cy="25" r="3" fill="#2c3238"/><circle cx="21" cy="25" r="3" fill="#2c3238"/>'
 };
+
+const BOXSIDE = '<polygon points="9,20 12,18 25,18 22,20" fill="#7a4e26"/><rect x="9" y="20" width="13" height="8" fill="#c98a4b"/><polygon points="22,20 25,18 25,26 22,28" fill="#9a6533"/>';
+const BAL3 = '<path d="M10 13L13 20M16 14V20M22 13L19 20" stroke="#c4b3a3" stroke-width=".8"/><circle cx="10" cy="8" r="5" fill="#e8402a"/><circle cx="16" cy="6" r="5.5" fill="#3fd0c9"/><circle cx="22" cy="8" r="5" fill="#ffd25a"/>';
+const FANS = (x, y, r) => '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="#1e1a24" stroke="#8b95a1" stroke-width="1"/><g transform="translate('+x+' '+y+') scale('+(r/4)+')"><path d="M0 0C-1-3 0-4 1.5-3.5C2.5-2.5 1.5-1 0 0ZM0 0C3 0 4 1 3.5 2.5C2.5 3.5 1 2.5 0 0ZM0 0C-1.5 2.5-3 3-3.5 2C-4 .5-2 0 0 0Z" fill="#5fe0d4"/></g>';
+const BOXFRONT = '<polygon points="4,12 9,8 28,8 23,12" fill="#7a4e26"/><rect x="4" y="12" width="19" height="16" fill="#c98a4b"/><polygon points="23,12 28,8 28,24 23,28" fill="#9a6533"/>';
+const COZYTOP = '<polygon points="4,12 9,8 28,8 23,12" fill="#d6dde3"/><rect x="4" y="12" width="19" height="16" fill="#c98a4b"/><polygon points="23,12 28,8 28,24 23,28" fill="#9a6533"/><path d="M4 12.8h19" stroke="#d6dde3" stroke-width="1.8"/>';
+const FISH = (x, y, k) => '<g transform="translate('+x+' '+y+') scale('+k+')"><path d="M-8 0c3-5 10-5 13 0l4-3v6l-4-3c-3 5-10 5-13 0z" fill="#7f9bb3"/><circle cx="-5" cy="-.6" r="1" fill="#1b1b22"/></g>';
+const CARBODY = '<polygon points="7,12 11,9 27,9 23,12" fill="#7a4e26"/><rect x="7" y="12" width="16" height="9" fill="#c98a4b"/><polygon points="23,12 27,9 27,18 23,21" fill="#9a6533"/><circle cx="11" cy="24" r="3.5" fill="#2c3238"/><circle cx="20" cy="24" r="3.5" fill="#2c3238"/><circle cx="11" cy="24" r="1.2" fill="#8b95a1"/><circle cx="20" cy="24" r="1.2" fill="#8b95a1"/>';
+Object.assign(ICON, {
+ balloonbox: BAL3 + BOXSIDE,
+ airship: BAL3 + BOXSIDE + FANS(5.5, 24, 4) + '<path d="M9 24H8" stroke="#5d6670" stroke-width="1.2"/>',
+ turbofan: FANS(14, 14, 10) + '<rect x="21" y="22" width="9" height="6" rx="1" fill="#2c3238"/><rect x="23" y="23.5" width="5" height="3" fill="#7ee07a"/><path d="M14 24v4h7" stroke="#e8402a" stroke-width="1" fill="none"/>',
+ cart: CARBODY,
+ jetkart: CARBODY + FANS(4.5, 15, 3.8) + '<path d="M8.3 15H7" stroke="#5d6670" stroke-width="1.2"/><path d="M0 10.5h2M0 19.5h2" stroke="#c4b3a3" stroke-width=".8"/>',
+ sail: '<rect x="15.3" y="6" width="1.4" height="22" fill="#7a4e26"/><path d="M16.7 7L27 22H16.7z" fill="#cfe9ef" stroke="#c9a55c" stroke-width="1"/><path d="M15.3 9L7 22h8.3z" fill="#e8f4f7" stroke="#c9a55c" stroke-width="1"/><circle cx="16" cy="4" r="2.2" fill="#ffd25a"/>',
+ sailboat: '<path d="M4 22h24l-3 6H7z" fill="#c98a4b"/><path d="M4 22h24" stroke="#7a4e26" stroke-width="1"/><rect x="15.3" y="4" width="1.4" height="18" fill="#7a4e26"/><path d="M16.7 5L27 20H16.7z" fill="#cfe9ef" stroke="#c9a55c" stroke-width="1"/><path d="M15.3 7L7 20h8.3z" fill="#e8f4f7" stroke="#c9a55c" stroke-width="1"/><path d="M19 9l3 4" stroke="#fff" stroke-width="1"/><circle cx="16" cy="2.6" r="2" fill="#ffd25a"/>',
+ mirrorbox: BOXFRONT + '<ellipse cx="13.5" cy="20" rx="5" ry="6" fill="#cfe9ef" stroke="#c9a55c" stroke-width="1.2"/>',
+ spyphone: '<rect x="9" y="9" width="14" height="21" rx="3" fill="#2c3238"/><rect x="11" y="12" width="10" height="14" rx="1" fill="#1e3a44"/><path d="M13 23v-4l1.5 1.5h3l1.5-1.5v4z" fill="#5fe0d4"/><rect x="14.5" y="3" width="3" height="7" fill="#8b95a1"/><path d="M12.5 1h7l-1 4h-5z" fill="#cfe9ef" stroke="#c9a55c" stroke-width=".8"/>',
+ periscope: '<rect x="13" y="6" width="6" height="22" fill="#8b95a1"/><path d="M11 2h10l-1.5 6h-7z" fill="#cfe9ef" stroke="#c9a55c" stroke-width="1"/><circle cx="16" cy="24" r="3" fill="#20262e"/><circle cx="16" cy="24" r="1.6" fill="#3fd0c9"/>',
+ boxcam: BOXFRONT + '<circle cx="13.5" cy="20" r="4.5" fill="#20262e"/><circle cx="13.5" cy="20" r="2.5" fill="#3fd0c9"/>',
+ stakeout: BOXFRONT + '<circle cx="13.5" cy="20" r="4.5" fill="#20262e"/><circle cx="13.5" cy="20" r="2.5" fill="#3fd0c9"/><circle cx="20" cy="15" r="1.6" fill="#ff2a2a"/><path d="M26 2v5M24 4h4" stroke="#7ee07a" stroke-width="1.4"/>',
+ powercam: ICON.camera + '<path d="M22 4l-3 6h3l-2 6" stroke="#ffd25a" stroke-width="1.6" fill="none"/>',
+ wand: ICON.wand,
+ fishline: '<path d="M16 1v12" stroke="#c4b3a3" stroke-width="1"/>' + FISH(17, 19, 1.1),
+ tunawand: '<path d="M4 29L21 7" stroke="#a86f38" stroke-width="2.2"/><path d="M21 7c3-1 7-4 7-6-4 0-7 3-7 6z" fill="#f2efe8"/><path d="M21 7c0 4 0 6 1 9" stroke="#c4b3a3" stroke-width=".9" fill="none"/>' + FISH(23, 20, .8),
+ catfish: '<rect x="7" y="2" width="18" height="28" rx="3" fill="#2c3238"/><rect x="9" y="5" width="14" height="20" rx="1" fill="#f6e6cf"/>' + FISH(16, 13, .7) + '<path d="M16 22l-2-2a1.3 1.3 0 0 1 2-1.6 1.3 1.3 0 0 1 2 1.6z" fill="#e8402a"/><rect x="11" y="7" width="10" height="1.6" rx=".8" fill="#c4b3a3"/>',
+ cozybox: COZYTOP,
+ tunabox: BOXFRONT + FISH(14, 21, .7),
+ cozytrap: COZYTOP + FISH(14, 21, .7) + '<path d="M25 1l1 2 2 .5-2 .5-1 2-.5-2-2-.5 2-.5z" fill="#ffd25a"/>',
+ playhouse: COZYTOP + '<path d="M10 28v-7a3.5 3.5 0 0 1 7 0v7z" fill="#3a2416"/><path d="M13.5 13v7" stroke="#c4b3a3" stroke-width=".8"/><path d="M13.5 20c-2 1-2 4 0 5 2-1 2-4 0-5z" fill="#f2efe8"/>',
+ cozycar: CARBODY + '<path d="M7 12.6h16" stroke="#d6dde3" stroke-width="1.8"/>',
+ taxi: CARBODY + '<rect x="13" y="5" width="6" height="4" rx="1" fill="#ffd23a"/>' + FISH(15, 16.5, .55),
+ luxtaxi: CARBODY + '<path d="M7 12.6h16" stroke="#d6dde3" stroke-width="1.8"/><rect x="13" y="5" width="6" height="4" rx="1" fill="#ffd23a"/>' + FISH(15, 16.5, .55) + '<path d="M27 1l1.2 2.5 2.8.4-2 2 .5 2.8-2.5-1.3-2.5 1.3.5-2.8-2-2 2.8-.4z" fill="#ffd25a"/>',
+ flyfish: '<path d="M16 10v6" stroke="#c4b3a3" stroke-width=".8"/><circle cx="16" cy="6" r="5" fill="#e8402a"/>' + FISH(16, 21, 1),
+ schrophone: BOXFRONT + '<rect x="9" y="14" width="9" height="12" rx="1.5" fill="#2c3238"/><text x="13.5" y="23.5" font-size="8" text-anchor="middle" fill="#ffd25a">?</text>'
+});
+// ---------- asteroids ----------
+function rockSVG(){
+ const n = 10, pts = [];
+ for(let i=0;i<n;i++){ const a = i/n*Math.PI*2, r = 36 + Math.random()*13; pts.push([50+Math.cos(a)*r, 50+Math.sin(a)*r]); }
+ const mid = (p, q) => [(p[0]+q[0])/2, (p[1]+q[1])/2];
+ let d = 'M' + mid(pts[n-1], pts[0]).join(' ');
+ for(let i=0;i<n;i++){ const m = mid(pts[i], pts[(i+1)%n]); d += ' Q' + pts[i].join(' ') + ' ' + m.join(' '); }
+ let craters = '';
+ for(let i=0;i<3;i++){ const cx = 32 + Math.random()*36, cy = 32 + Math.random()*36, r = 5 + Math.random()*8;
+  craters += '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="#4a4452"/><path d="M'+(cx-r*0.8)+' '+(cy+r*0.3)+' A'+r+' '+r+' 0 0 0 '+(cx+r*0.8)+' '+(cy+r*0.3)+'" stroke="#8d8596" stroke-width="2" fill="none"/>'; }
+ return '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="'+d+'" fill="url(#rockg)"/>'+craters+'<path d="'+d+'" fill="none" stroke="#2a2530" stroke-width="2"/></svg>';
+}
+function makeRock(el){ el.className = 'rock'; el.innerHTML = rockSVG(); el.firstChild.style.animationDuration = (6 + Math.random()*10) + 's'; el.firstChild.style.animationDirection = Math.random() < .5 ? 'reverse' : 'normal'; return el; }
 const svg = id => '<svg viewBox="0 0 32 32" aria-hidden="true">' + svgI(id) + '</svg>';
 
 const OBJ = {
@@ -776,7 +831,7 @@ function chase(id){
    '<div class="sprite" id="cLure" style="width:50px;height:50px;z-index:4">'+svg(id)+'</div>';
   document.body.appendChild(A);
   const rocksEl = $('rocks'), ringEl = $('cRing'), catEl = $('cCat'), lureEl = $('cLure');
-  const rocks = [0,1,2,3,4].map(i => { const r = 22 + Math.random()*16, el = document.createElement('div'); el.className = 'rock'; el.style.width = el.style.height = (2*r)+'px'; el.style.zIndex = 2; rocksEl.appendChild(el);
+  const rocks = [0,1,2,3,4].map(i => { const r = 22 + Math.random()*16, el = makeRock(document.createElement('div')); el.style.width = el.style.height = (2*r)+'px'; el.style.zIndex = 2; rocksEl.appendChild(el);
    return {el, r, x: Math.random()*W, y: H*0.42 + Math.random()*H*0.5, vx: (Math.random()<.5?-1:1)*(35+Math.random()*45), vy: (Math.random()-.5)*20}; });
   const home = {x:mx+mr*0.55, y:my-mr*0.35};
   const cat = {x:home.x, y:home.y}, lure = {x:W*0.4, y:H*0.62};
@@ -827,16 +882,16 @@ function chase(id){
 function flight(id){
  dialogue([['MC',"Your " + OBJ[id].n.toLowerCase() + " is ready. Fly it to the moon."],['MC',"Drag left and right to dodge the asteroids. Every hit knocks you back."],['CAT',"I'll be throwing things. Obviously."]], () => {
   music('chase');
-  const W = innerWidth, H = innerHeight, LEN = 2600, shipY = H*0.8;
+  const W = innerWidth, H = innerHeight, LEN = 2600, yBot = H*0.86, yTop = 175; let shipY = yBot;
   const A = document.createElement('div'); A.id = 'arena'; A.className = 'fly';
-  A.innerHTML = '<div class="hud"><h3>Fly to the moon</h3><p id="fHelp">Drag to steer.</p><div class="bar"><i id="fBar"></i></div></div><div class="moon" id="fMoon"></div><div id="fRocks"></div><div class="sprite" id="fShip" style="width:60px;height:60px;z-index:4">'+svg(id)+'</div>';
+  A.innerHTML = '<div class="hud"><h3>Fly to the moon</h3><p id="fHelp">Drag to steer.</p><div class="bar"><i id="fBar"></i></div></div><div class="moon" id="fMoon"></div><div id="fRocks"></div><div class="sprite" id="fShip" style="width:64px;height:64px;z-index:4"><div class="thrust"></div><div id="fBody" style="width:100%;height:100%">'+svg(id)+'</div></div>';
   document.body.appendChild(A);
   const ship = {x:W/2}, rocks = [], rocksEl = $('fRocks'), shipEl = $('fShip'), moon = $('fMoon');
   let target = W/2, p = 0, inv = 0, spawn = 0, throwT = 3, last = performance.now(), raf, done = false, sky = 0, lastSay = 0;
   function quip(t){ const n = performance.now(); if(n - lastSay > 1800){ bubble(A, ship.x, shipY - 40, t); lastSay = n; } }
   const move = e => { target = e.clientX; };
   A.addEventListener('pointerdown', move); A.addEventListener('pointermove', move);
-  function add(x, r, vy, vx, yarn){ const el = document.createElement('div'); el.className = yarn ? 'yarn' : 'rock'; el.style.width = el.style.height = (2*r)+'px'; el.style.zIndex = 3; if(!yarn) el.style.borderRadius = (Math.random() < .7 ? '50%' : '35% 45% 40% 50%'); rocksEl.appendChild(el); rocks.push({el, x, y:-r-10, r, vy, vx, yarn}); }
+  function add(x, r, vy, vx, yarn){ const el = yarn ? document.createElement('div') : makeRock(document.createElement('div')); if(yarn) el.className = 'yarn'; el.style.width = el.style.height = (2*r)+'px'; el.style.zIndex = 3; rocksEl.appendChild(el); rocks.push({el, x, y:-r-10, r, vy, vx, yarn}); }
   function frame(now){
    const dt = Math.min(0.05, (now-last)/1000); last = now;
    p += 150*dt; sky += 150*dt; A.style.backgroundPosition = '0 '+sky*0.3+'px, 0 '+sky*0.6+'px, 0 0';
@@ -844,13 +899,14 @@ function flight(id){
    spawn -= dt; if(spawn <= 0){ spawn = 0.42 + Math.random()*0.3; add(30 + Math.random()*(W-60), 16 + Math.random()*20, 170 + Math.random()*120, (Math.random()-.5)*40); }
    throwT -= dt; if(throwT <= 0 && p < LEN-300){ throwT = 3.5 + Math.random()*2; add(ship.x + (Math.random()-.5)*40, 13, 300, 0, true); quip(['Catch!','Yarn ball, incoming!','Oops. My paw slipped.'][Math.floor(Math.random()*3)]); }
    if(inv > 0){ inv -= dt; shipEl.style.opacity = Math.floor(inv*10)%2 ? .35 : 1; } else shipEl.style.opacity = 1;
+   { const f0 = Math.min(1, p/LEN), ty = yBot - f0*(yBot - yTop); shipY += (ty - shipY)*Math.min(1, dt*(ty > shipY ? 3 : 5)); }
    for(let i = rocks.length-1; i >= 0; i--){ const k = rocks[i]; k.y += k.vy*dt; k.x += k.vx*dt; k.el.style.transform = 'translate('+(k.x-k.r)+'px,'+(k.y-k.r)+'px)';
     if(k.y > H + 60){ k.el.remove(); rocks.splice(i,1); continue; }
-    if(inv <= 0 && Math.hypot(k.x-ship.x, k.y-shipY) < k.r + 22){ inv = 1.2; p = Math.max(0, p - 260); sfx('fail'); L('flight', k.yarn ? 'hit by yarn' : 'hit an asteroid'); quip(k.yarn ? 'Bonk. Got you.' : ['Ouch. Rough flight?','Did you just hit a rock? In SPACE?','Bonk.'][Math.floor(Math.random()*3)]); k.el.remove(); rocks.splice(i,1); }
+    if(inv <= 0 && Math.hypot(k.x-ship.x, k.y-shipY) < k.r + 22){ inv = 1.2; p = Math.max(0, p - 420); const bd = $('fBody'); bd.classList.remove('tumble'); void bd.offsetWidth; bd.classList.add('tumble'); sfx('fail'); L('flight', k.yarn ? 'hit by yarn' : 'hit an asteroid'); quip(k.yarn ? 'Bonk. Got you.' : ['Ouch. Rough flight?','Did you just hit a rock? In SPACE?','Bonk.'][Math.floor(Math.random()*3)]); k.el.remove(); rocks.splice(i,1); }
    }
    const f = Math.min(1, p/LEN); $('fBar').style.width = f*100+'%';
-   const ms = 40 + f*f*260; moon.style.width = moon.style.height = ms+'px'; moon.style.left = (W/2 - ms/2)+'px'; moon.style.top = (90 - ms*0.35 + f*40)+'px';
-   shipEl.style.transform = 'translate('+(ship.x-30)+'px,'+(shipY-30)+'px) rotate('+Math.max(-20, Math.min(20, dx*0.08))+'deg)';
+   const ms = 120 + f*40; moon.style.width = moon.style.height = ms+'px'; moon.style.left = (W/2 - ms/2)+'px'; moon.style.top = (yTop - 110 - ms/2 + 60)+'px';
+   shipEl.style.transform = 'translate('+(ship.x-32)+'px,'+(shipY-32)+'px) rotate('+Math.max(-20, Math.min(20, dx*0.08))+'deg)';
    if(p >= LEN && !done){ done = true; L('flight', 'reached the moon'); sfx('win'); $('fHelp').textContent = 'Touchdown!'; cancelAnimationFrame(raf); setTimeout(() => { A.remove(); clearStage(2); }, 1200); return; }
    raf = requestAnimationFrame(frame);
   }
@@ -865,7 +921,7 @@ function hunt(id){
   music('hunt'); const W = innerWidth, H = innerHeight, top = 120;
   const G = document.createElement('div'); G.id = 'hunt';
   let junk = '';
-  for(let i=0;i<10;i++){ const r = 34+Math.random()*50, x = Math.random()*(W-r), y = top+Math.random()*(H-top-r); junk += '<div class="rock" style="left:'+x+'px;top:'+y+'px;width:'+r+'px;height:'+r+'px;border-radius:'+(i%3?'50%':'18%')+'"></div>'; }
+  for(let i=0;i<10;i++){ const r = 34+Math.random()*50, x = Math.random()*(W-r), y = top+Math.random()*(H-top-r); junk += '<div class="rock" style="left:'+x+'px;top:'+y+'px;width:'+r+'px;height:'+r+'px">'+rockSVG()+'</div>'; }
   G.innerHTML = '<div class="field">'+junk+'</div><div class="cats" id="hCats"></div><div class="dark" id="hDark"></div><div class="obs" id="hObs"></div><div class="hud"><h3>Find him</h3><p id="hHelp">Drag to shine your light.</p><p id="hCount">Caught 0 of 2</p></div>';
   document.body.appendChild(G);
   const dark = $('hDark'), ring = $('hObs'), catsEl = $('hCats');
@@ -1013,7 +1069,7 @@ function journal(){
  $('jClose').onclick = closeModal;
 }
 function menu(){
- modal('<h3>Menu</h3><p style="font-size:13px">Version 17 · find, fly, tempt</p><div class="row2"><button class="btn ghost" type="button" id="mSound">Sound: '+(S.muted?'off':'on')+'</button><button class="btn ghost" type="button" id="mRestart">Screen wipe</button></div>'+(location.hash === '#playtest' ? '<button class="btn ghost" type="button" id="mLog">Playtest log</button>' : '')+'<button class="btn" type="button" id="mClose">Back to the lab</button>');
+ modal('<h3>Menu</h3><p style="font-size:13px">Version 18 · find, fly, tempt</p><div class="row2"><button class="btn ghost" type="button" id="mSound">Sound: '+(S.muted?'off':'on')+'</button><button class="btn ghost" type="button" id="mRestart">Screen wipe</button></div>'+(location.hash === '#playtest' ? '<button class="btn ghost" type="button" id="mLog">Playtest log</button>' : '')+'<button class="btn" type="button" id="mClose">Back to the lab</button>');
  if($('mLog')) $('mLog').onclick = showLog;
  $('mSound').onclick = () => { S.muted = !S.muted; save(); const w = MUS.want; if(S.muted) { music(null); MUS.want = w; } else { MUS.cur = null; music(w); } menu(); };
  $('mRestart').onclick = () => { modal('<h3>U want a screen wipe?</h3><p>It\'ll wipe out your abysmal progress. All of it.</p><div class="row2"><button class="btn ghost" type="button" id="rNo">No thanks</button><button class="btn" type="button" id="rYes">Wipe it</button></div>'); $('rNo').onclick = closeModal; $('rYes').onclick = () => { closeModal(); wipeFx(restart); }; };
