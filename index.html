@@ -386,7 +386,10 @@ catfish:{n:'Catfish',inv:1,st:3,fin:1,t:'A fake dating profile for a very attrac
 cozybox:{n:'Cozy box',inv:1,st:3,t:'A box lined with his own blanket.',dep:"Comfy. Empty. Why would I go in?"},
 tunabox:{n:'Tuna box',inv:1,st:3,t:'A box with tuna in it.',dep:"I'd eat the tuna and leave. It needs to feel like home."},
 cozytrap:{n:'Cozy trap',inv:1,st:3,fin:1,t:'Smells like home, has tuna. He was never going to resist.'},
-flyfish:{n:'Flying fish',inv:1,st:3,t:'Floating tuna.',dep:"Floating tuna. It drifts off. Tie it to something."}
+flyfish:{n:'Flying fish',inv:1,st:3,t:'Floating tuna.',dep:"Floating tuna. It drifts off. Tie it to something."},
+playhouse:{n:'Playhouse',inv:1,st:3,fin:1,t:'A cozy box with a toy twitching inside. Deeply unfair.'},
+cozycar:{n:'Cozy car',inv:1,st:3,t:'A blanket-lined box on wheels. First class.',dep:"Comfy, and it rolls. Still nothing in it for me."},
+luxtaxi:{n:'Luxury cat taxi',inv:1,st:3,fin:1,t:'Heated seats, his own blanket, tuna service. He tips.'}
 };
 const INVENTIONS = Object.keys(OBJ).filter(k => OBJ[k].inv);
 const START = ['string','bell','camera','battery','deadphone','mirror','box'];
@@ -404,7 +407,10 @@ const R = {}, MADE = {};
  ['feather','string','wand',3],['wand','tuna','tunawand'],['tuna','string','fishline',3],['fishline','feather','tunawand'],
  ['fishline','camera','catfish'],['fishline','phone','catfish'],['fishline','spyphone','catfish'],
  ['box','blanket','cozybox',3],['cozybox','tuna','cozytrap'],['tuna','box','tunabox',3],['tunabox','blanket','cozytrap'],
- ['tuna','balloons','flyfish',3],['flyfish','string','fishline']
+ ['tuna','balloons','flyfish',3],['flyfish','string','fishline'],
+ ['wand','fishline','tunawand'],['fishline','box','tunabox'],['cozybox','fishline','cozytrap'],
+ ['cozybox','wand','playhouse'],['wand','box','playhouse',3],['cozybox','feather','playhouse'],
+ ['cozybox','wheels','cozycar',3],['cozycar','tuna','luxtaxi'],['cozycar','fishline','luxtaxi'],['cozytrap','wheels','luxtaxi']
 ].forEach(([a,b,o,m]) => { R[key(a,b)] = {o, m: m||1}; if(!MADE[o]) MADE[o] = [a,b]; });
 const svgI = id => ICON[id] || (MADE[id] ? '<g transform="translate(0 2) scale(.6)">'+svgI(MADE[id][0])+'</g><g transform="translate(13 12) scale(.6)">'+svgI(MADE[id][1])+'</g>' : '');
 
@@ -444,7 +450,7 @@ const HINTS = {
    "Floating is useless if you can't steer. And everything needs something to ride in."],
 3:["You can't bribe me. Mostly.",
    "Twitchy things are fun. Tuna is delicious. A twitchy thing that smells like tuna? Illegal.",
-   "And I'd never fall for a fake dating profile. Or a blanket fort with snacks. Never."]
+   "And I'd never fall for a fake dating profile. Or a blanket fort with snacks. Or toys in a box. Never."]
 };
 const ROUTES = {1:[['tripwire','detector'],['phone','spyphone'],['boxcam','stakeout']], 2:[['balloonbox','airship'],['cart','jetkart'],['sail','sailboat']], 3:[['wand','tunawand'],['fishline','catfish'],['cozybox','cozytrap']]};
 function explicitHint(){
@@ -1006,7 +1012,7 @@ function journal(){
  $('jClose').onclick = closeModal;
 }
 function menu(){
- modal('<h3>Menu</h3><p style="font-size:13px">Version 15 · find, fly, tempt</p><div class="row2"><button class="btn ghost" type="button" id="mSound">Sound: '+(S.muted?'off':'on')+'</button><button class="btn ghost" type="button" id="mRestart">Screen wipe</button></div>'+(location.hash === '#playtest' ? '<button class="btn ghost" type="button" id="mLog">Playtest log</button>' : '')+'<button class="btn" type="button" id="mClose">Back to the lab</button>');
+ modal('<h3>Menu</h3><p style="font-size:13px">Version 16 · find, fly, tempt</p><div class="row2"><button class="btn ghost" type="button" id="mSound">Sound: '+(S.muted?'off':'on')+'</button><button class="btn ghost" type="button" id="mRestart">Screen wipe</button></div>'+(location.hash === '#playtest' ? '<button class="btn ghost" type="button" id="mLog">Playtest log</button>' : '')+'<button class="btn" type="button" id="mClose">Back to the lab</button>');
  if($('mLog')) $('mLog').onclick = showLog;
  $('mSound').onclick = () => { S.muted = !S.muted; save(); const w = MUS.want; if(S.muted) { music(null); MUS.want = w; } else { MUS.cur = null; music(w); } menu(); };
  $('mRestart').onclick = () => { modal('<h3>U want a screen wipe?</h3><p>It\'ll wipe out your abysmal progress. All of it.</p><div class="row2"><button class="btn ghost" type="button" id="rNo">No thanks</button><button class="btn" type="button" id="rYes">Wipe it</button></div>'); $('rNo').onclick = closeModal; $('rYes').onclick = () => { closeModal(); wipeFx(restart); }; };
