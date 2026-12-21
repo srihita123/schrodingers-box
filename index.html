@@ -389,6 +389,7 @@ cozytrap:{n:'Cozy trap',inv:1,st:3,fin:1,t:'Smells like home, has tuna. He was n
 flyfish:{n:'Flying fish',inv:1,st:3,t:'Floating tuna.',dep:"Floating tuna. It drifts off. Tie it to something."},
 playhouse:{n:'Playhouse',inv:1,st:3,fin:1,t:'A cozy box with a toy twitching inside. Deeply unfair.'},
 cozycar:{n:'Cozy car',inv:1,st:3,t:'A blanket-lined box on wheels. First class.',dep:"Comfy, and it rolls. Still nothing in it for me."},
+taxi:{n:'Cat taxi',inv:1,st:3,fin:1,t:'Tuna in the back seat. He gets in, you drive.'},
 luxtaxi:{n:'Luxury cat taxi',inv:1,st:3,fin:1,t:'Heated seats, his own blanket, tuna service. He tips.'}
 };
 const INVENTIONS = Object.keys(OBJ).filter(k => OBJ[k].inv);
@@ -410,7 +411,7 @@ const R = {}, MADE = {};
  ['tuna','balloons','flyfish',3],['flyfish','string','fishline'],
  ['wand','fishline','tunawand'],['fishline','box','tunabox'],['cozybox','fishline','cozytrap'],
  ['cozybox','wand','playhouse'],['wand','box','playhouse',3],['cozybox','feather','playhouse'],
- ['cozybox','wheels','cozycar',3],['cozycar','tuna','luxtaxi'],['cozycar','fishline','luxtaxi'],['cozytrap','wheels','luxtaxi']
+ ['cozybox','wheels','cozycar',3],['cart','blanket','cozycar',3],['cart','tuna','taxi',3],['cart','fishline','taxi'],['taxi','blanket','luxtaxi'],['cozycar','tuna','luxtaxi'],['cozycar','fishline','luxtaxi'],['cozytrap','wheels','luxtaxi']
 ].forEach(([a,b,o,m]) => { R[key(a,b)] = {o, m: m||1}; if(!MADE[o]) MADE[o] = [a,b]; });
 const svgI = id => ICON[id] || (MADE[id] ? '<g transform="translate(0 2) scale(.6)">'+svgI(MADE[id][0])+'</g><g transform="translate(13 12) scale(.6)">'+svgI(MADE[id][1])+'</g>' : '');
 
@@ -542,7 +543,7 @@ function nt(dest, f, t, d, type, vol, att, detune){
  const a = att || 0.01; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + a); g.gain.setTargetAtTime(0.0001, t + Math.max(a, d*0.6), d*0.25 + 0.02);
  o.connect(g).connect(dest); o.start(t); o.stop(t + d + 1.2);
 }
-function bellN(dest, f, t, vol){ nt(dest, f, t, 1.4, 'sine', vol, 0.004); nt(dest, f*2.01, t, 0.5, 'sine', vol*0.35, 0.004); nt(dest, f*3.98, t, 0.2, 'sine', vol*0.12, 0.002); }
+function bellN(dest, f, t, vol){ nt(dest, f, t, 1.4, 'sine', vol, 0.012); nt(dest, f*2.01, t, 0.4, 'sine', vol*0.15, 0.012); }
 function noiseN(dest, t, d, vol, type, freq){
  const c = AC, b = c.createBuffer(1, Math.max(1, Math.floor(c.sampleRate*d)), c.sampleRate), ch = b.getChannelData(0);
  for(let i=0;i<ch.length;i++) ch[i] = (Math.random()*2-1)*Math.pow(1-i/ch.length, 2);
@@ -570,13 +571,13 @@ const TRACKS = {
  lab:{bpm:70, div:2, len:64, play(s, t, g, sp){
   const ch = LAB_CH[Math.floor(s/16)%4];
   if(s%16 === 0){ ch.forEach(n => { nt(g, mf(n), t, sp*16, 'sine', 0.035, 1.4); nt(g, mf(n), t, sp*16, 'triangle', 0.012, 1.6, 7); }); nt(g, mf(ch[0]-12), t, sp*15, 'sine', 0.05, 0.3); }
-  if([1,0,1,1,0,1,0,1][s%8]) bellN(g, mf(ch[(s*3 + Math.floor(s/8))%4] + (s%5===0 ? 36 : 24)), t, 0.035);
-  if(s%32 === 0) for(let i=0;i<6;i++) noiseN(g, t + i*0.07, 0.05, 0.03, 'bandpass', 9000);
+  if([1,0,1,1,0,1,0,1][s%8]) bellN(g, mf(ch[(s*3 + Math.floor(s/8))%4] + 12), t, 0.04);
+  if(s%32 === 0) for(let i=0;i<5;i++) noiseN(g, t + i*0.08, 0.05, 0.012, 'bandpass', 4500);
  }},
  hunt:{bpm:62, div:2, len:32, play(s, t, g, sp){
   if(s%8 === 0 || s%8 === 1){ const c = AC, o = c.createOscillator(), gg = c.createGain(); o.frequency.setValueAtTime(80, t); o.frequency.exponentialRampToValueAtTime(40, t+0.18); gg.gain.setValueAtTime(s%8 ? 0.12 : 0.18, t); gg.gain.exponentialRampToValueAtTime(0.0001, t+0.3); o.connect(gg).connect(g); o.start(t); o.stop(t+0.35); }
   if(s%32 === 0) [50,51,57].forEach(n => nt(g, mf(n), t, sp*32, 'sine', 0.025, 2.5));
-  if(s%8 === 5 && Math.random() < 0.5) bellN(g, mf([75,74,79,80][Math.floor(Math.random()*4)]), t, 0.03);
+  if(s%8 === 5 && Math.random() < 0.5) bellN(g, mf([63,62,67,68][Math.floor(Math.random()*4)]), t, 0.035);
  }},
  chase:{bpm:132, div:2, len:32, play(s, t, g, sp){
   const root = [48,48,45,43][Math.floor(s/8)%4];
@@ -669,7 +670,7 @@ function modal(html){ $('modalSheet').innerHTML = html; $('modal').hidden = fals
 function closeModal(){ $('modal').hidden = true; $('modalSheet').innerHTML = ''; }
 
 // ---------- render ----------
-const useful = id => !OBJ[id].inv || OBJ[id].st >= S.stage || Object.keys(R).some(k => k.split('+').includes(id) && OBJ[R[k].o].st >= S.stage);
+const useful = id => !OBJ[id].inv || OBJ[id].st >= S.stage || (S.fst && S.fst[id] === S.stage) || Object.keys(R).some(k => k.split('+').includes(id) && OBJ[R[k].o].st >= S.stage);
 function available(){ return S.order.filter(id => (START.includes(id) || S.found.includes(id) || (UNLOCK[2].includes(id) && S.stage>=2) || (UNLOCK[3].includes(id) && S.stage>=3)) && useful(id)); }
 function renderInv(newId){
  const list = available();
@@ -722,7 +723,7 @@ function combine(){
  renderSlots(); save();
 }
 function discover(id, a, b){
- S.found.push(id); S.how[id] = [a,b]; S.streak = 0; if(!S.order.includes(id)) S.order.push(id);
+ S.found.push(id); S.how[id] = [a,b]; S.streak = 0; S.fst = S.fst || {}; S.fst[id] = S.stage; if(!S.order.includes(id)) S.order.push(id);
  lastProgress = Date.now(); hintLevel = 0; sfx('found');
  const o = OBJ[id];
  modal('<p>New invention</p><div class="found">'+svg(id)+'<div><h3>'+esc(o.n)+'</h3><p>'+esc(nm(a))+' + '+esc(nm(b))+'</p></div></div><p>'+esc(o.t)+'</p>'+(o.fin && o.st===S.stage?'<p style="color:var(--gold)">This one looks deployable.</p>':'')+'<button class="btn" type="button" id="okFound">Nice</button>');
@@ -1012,7 +1013,7 @@ function journal(){
  $('jClose').onclick = closeModal;
 }
 function menu(){
- modal('<h3>Menu</h3><p style="font-size:13px">Version 16 · find, fly, tempt</p><div class="row2"><button class="btn ghost" type="button" id="mSound">Sound: '+(S.muted?'off':'on')+'</button><button class="btn ghost" type="button" id="mRestart">Screen wipe</button></div>'+(location.hash === '#playtest' ? '<button class="btn ghost" type="button" id="mLog">Playtest log</button>' : '')+'<button class="btn" type="button" id="mClose">Back to the lab</button>');
+ modal('<h3>Menu</h3><p style="font-size:13px">Version 17 · find, fly, tempt</p><div class="row2"><button class="btn ghost" type="button" id="mSound">Sound: '+(S.muted?'off':'on')+'</button><button class="btn ghost" type="button" id="mRestart">Screen wipe</button></div>'+(location.hash === '#playtest' ? '<button class="btn ghost" type="button" id="mLog">Playtest log</button>' : '')+'<button class="btn" type="button" id="mClose">Back to the lab</button>');
  if($('mLog')) $('mLog').onclick = showLog;
  $('mSound').onclick = () => { S.muted = !S.muted; save(); const w = MUS.want; if(S.muted) { music(null); MUS.want = w; } else { MUS.cur = null; music(w); } menu(); };
  $('mRestart').onclick = () => { modal('<h3>U want a screen wipe?</h3><p>It\'ll wipe out your abysmal progress. All of it.</p><div class="row2"><button class="btn ghost" type="button" id="rNo">No thanks</button><button class="btn" type="button" id="rYes">Wipe it</button></div>'); $('rNo').onclick = closeModal; $('rYes').onclick = () => { closeModal(); wipeFx(restart); }; };
