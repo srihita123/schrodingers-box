@@ -621,6 +621,24 @@ function whistleN(dest, f, t, d){
 }
 const LAB_CH = [[48,55,64,71],[45,52,60,67],[41,48,57,64],[43,50,59,64]];
 const CH_MEL = [null,79,null,76,null,74,72,null, 81,null,null,79,76,null,74,null, 72,null,74,null,76,null,79,null, 81,79,76,null,74,null,null,null];
+// ---- full band arrangement (original song) ----
+const SG = {root:43, alt:50, strum:[43,50,55,59,62,67], c1:62, c2:59}, SC = {root:48, alt:43, strum:[48,52,55,60,64], c1:64, c2:60}, SD = {root:50, alt:45, strum:[50,57,62,66], c1:62, c2:66};
+const SCH = [SG,SG,SC,SG, SG,SG,SD,SD, SG,SG,SC,SC, SG,SD,SG,SG];
+const SMEL = (() => { const Fs4=66,G4=67,A4=69,B4=71,C5=72,D5=74,E5=76,G5=79; return [
+ G4,B4,D5,D5, E5,D5,B4,G4, E5,G5,E5,C5, D5,B4,G4,B4, D5,D5,E5,D5, B4,G4,A4,B4, A4,Fs4,A4,D5, C5,B4,A4,0,
+ B4,D5,G5,D5, B4,A4,G4,B4, C5,E5,G5,E5, C5,B4,A4,G4, B4,D5,B4,G4, A4,B4,C5,A4, G4,B4,D5,B4, G4,0,0,0]; })();
+const SBEND = {39:1, 47:1, 55:1, 60:1};
+const PANS = new WeakMap();
+function panTo(g, p){ let m = PANS.get(g); if(!m){ m = {}; PANS.set(g, m); } if(!m[p]){ const c = AC, n = c.createStereoPanner ? c.createStereoPanner() : c.createGain(); if(n.pan) n.pan.value = p; n.connect(g); m[p] = n; } return m[p]; }
+function kick(dest, t){ const c = AC, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(42, t+0.12); g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.0001, t+0.22); o.connect(g).connect(dest); o.start(t); o.stop(t+0.25); }
+function fiddle2(dest, f, t, d, vol){
+ const c = AC, g = c.createGain(), f1 = c.createBiquadFilter(), f2 = c.createBiquadFilter(), l = c.createOscillator(), lg = c.createGain(), oscs = [];
+ f1.type = 'peaking'; f1.frequency.value = 1100; f1.gain.value = 7; f2.type = 'lowpass'; f2.frequency.value = 3800;
+ l.frequency.value = 5.8; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f*0.006, t + Math.min(0.3, d*0.5)); l.connect(lg);
+ [-7, 7].forEach(dt => { const o = c.createOscillator(); o.type = 'sawtooth'; o.detune.value = dt; o.frequency.setValueAtTime(f*0.97, t); o.frequency.linearRampToValueAtTime(f, t+0.07); lg.connect(o.frequency); o.connect(f1); oscs.push(o); });
+ const v = vol || 0.04; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t+0.06); g.gain.setValueAtTime(v*0.85, t + Math.max(0.07, d-0.08)); g.gain.linearRampToValueAtTime(0.0001, t+d);
+ f1.connect(f2).connect(g).connect(dest); oscs.concat([l]).forEach(o => { o.start(t); o.stop(t+d+0.05); });
+}
 // ---- bluegrass banjo over a simple original melody ----
 const BG_ = {root:43, alt:50, strum:[55,59,62], c1:62, c2:59}, BC_ = {root:48, alt:43, strum:[55,60,64], c1:64, c2:60}, BD_ = {root:50, alt:45, strum:[57,62,66], c1:62, c2:66};
 const BCH = [BG_,BG_,BC_,BG_,BD_,BD_,BG_,BG_];
@@ -729,15 +747,28 @@ const TRACKS = {
   if(s%2) noiseN(g, t, 0.02, 0.02, 'highpass', 9000);
   if(s%16 === 12) nt(g, mf(45), t, sp*3, 'square', 0.02, 0.05);
  }},
- western:{bpm:120, div:4, len:128, play(s, t, g, sp){
-  const bar = Math.floor(s/16), beat = Math.floor((s%16)/4), sub = s%4, ch = BCH[bar % 8], k = bar*4 + beat, mel = BMEL[k];
-  // quiet guitar boom-chick
-  if(sub === 0){ if(beat % 2 === 0) pluckStr(g, beat === 0 ? ch.root : ch.alt, t, 0.12, {dec:0.997, cut:0.4}); else ch.strum.forEach((n,i) => pluckStr(g, n, t + i*0.01, 0.03, {dec:0.99, cut:0.15})); }
-  // banjo forward roll built around the melody note: melody, chord, high drone, chord
-  if(sub === 0){ if(mel) pluckStr(g, mel, t, 0.2, {dec:0.986, banjo:true, bend:BBEND[k] ? 2 : 0}); else pluckStr(g, ch.c1, t, 0.12, {dec:0.984, banjo:true}); }
-  if(sub === 1) pluckStr(g, ch.c1, t, 0.08, {dec:0.982, banjo:true});
-  if(sub === 2) pluckStr(g, 67, t, 0.07, {dec:0.98, banjo:true});
-  if(sub === 3) pluckStr(g, ch.c2, t, 0.08, {dec:0.982, banjo:true});
+ western:{bpm:118, div:4, len:256, play(s, t, g, sp){
+  const bar = Math.floor(s/16), beat = Math.floor((s%16)/4), sub = s%4, sec = bar < 8 ? 'A' : 'B', ch = SCH[bar], nx = SCH[(bar+1)%16];
+  const L = panTo(g, -0.45), Rr = panTo(g, 0.45), C = panTo(g, 0.05);
+  // drums
+  if(sub === 0 && beat % 2 === 0) kick(g, t);
+  if(sub === 0 && beat % 2 === 1) noiseN(g, t, 0.2, 0.07, 'bandpass', 2400);
+  if(sub === 2) noiseN(g, t, 0.05, 0.022, 'highpass', 8000); else if(sub === 0) noiseN(g, t, 0.04, 0.012, 'highpass', 8000);
+  // upright bass: root, fifth, walk up into the next chord
+  if(sub === 0){ const n = beat === 0 ? ch.root : beat === 2 ? ch.alt : beat === 3 && nx.root !== ch.root ? nx.root - (nx.root > ch.root ? 2 : -2) : -1; if(n > 0) pluckStr(g, n, t, 0.24, {dec:0.998, cut:0.42}); }
+  // rhythm guitar strum: D . D U . U D U
+  const pat = {0:'D', 4:'D', 6:'U', 10:'U', 12:'D', 14:'U'}[s%16];
+  if(pat) (pat === 'D' ? ch.strum : ch.strum.slice(1).reverse()).forEach((n,i) => pluckStr(L, n, t + i*0.009, pat === 'D' ? 0.04 : 0.028, {dec:0.99, cut:0.22}));
+  // banjo rolls (quiet in A, lead in B)
+  const mel = SMEL[bar*4 + beat];
+  if(sec === 'B'){ if(sub === 0 && mel) pluckStr(Rr, mel, t, 0.17, {dec:0.986, banjo:true, bend:SBEND[bar*4+beat] ? 2 : 0}); else if(sub === 0) pluckStr(Rr, ch.c1, t, 0.08, {dec:0.984, banjo:true}); }
+  else if(sub === 0) pluckStr(Rr, ch.c1 + 12, t, 0.05, {dec:0.984, banjo:true});
+  if(sub === 1) pluckStr(Rr, ch.c1, t, sec === 'B' ? 0.07 : 0.045, {dec:0.982, banjo:true});
+  if(sub === 2) pluckStr(Rr, 67, t, sec === 'B' ? 0.06 : 0.04, {dec:0.98, banjo:true});
+  if(sub === 3) pluckStr(Rr, ch.c2, t, sec === 'B' ? 0.07 : 0.045, {dec:0.982, banjo:true});
+  // fiddle: melody in A, long harmony notes in B
+  if(sec === 'A' && sub === 0 && mel){ let len = 1; while(len < 4 && !SMEL[bar*4 + beat + len] && beat + len < 4) len++; fiddle2(C, mf(mel), t, len*4*sp*0.97); }
+  if(sec === 'B' && s%16 === 0) fiddle2(C, mf(ch.c2 + 12), t, 16*sp*0.95, 0.025);
  }}
 };
 function music(name){
@@ -748,7 +779,7 @@ function music(name){
  if(MUS.g){ const old = MUS.g; old.gain.setTargetAtTime(0.0001, c.currentTime, 0.35); setTimeout(() => { try{ old.disconnect(); }catch(e){} }, 2500); MUS.g = null; }
  MUS.cur = name;
  if(!name || S.muted) return;
- const g = c.createGain(); g.gain.value = 0.0001; g.gain.setTargetAtTime(({lab:1, hunt:1.3, chase:1.1, talk:1.7, western:1.1})[name] || 1, c.currentTime, 0.5); g.connect(bus());
+ const g = c.createGain(); g.gain.value = 0.0001; g.gain.setTargetAtTime(({lab:1, hunt:1.3, chase:1.1, talk:1.7, western:1.8})[name] || 1, c.currentTime, 0.5); g.connect(bus());
  MUS.g = g; MUS.step = 0; MUS.next = c.currentTime + 0.15;
  if(!MUS.timer) MUS.timer = setInterval(musicTick, 90);
 }
@@ -1162,7 +1193,7 @@ function journal(){
  $('jClose').onclick = closeModal;
 }
 function menu(){
- modal('<h3>Menu</h3><p style="font-size:13px">Version 25 · find, fly, tempt</p><div class="row2"><button class="btn ghost" type="button" id="mSound">Sound: '+(S.muted?'off':'on')+'</button><button class="btn ghost" type="button" id="mRestart">Screen wipe</button></div>'+(location.hash === '#playtest' ? '<button class="btn ghost" type="button" id="mLog">Playtest log</button>' : '')+'<button class="btn" type="button" id="mClose">Back to the lab</button>');
+ modal('<h3>Menu</h3><p style="font-size:13px">Version 26 · find, fly, tempt</p><div class="row2"><button class="btn ghost" type="button" id="mSound">Sound: '+(S.muted?'off':'on')+'</button><button class="btn ghost" type="button" id="mRestart">Screen wipe</button></div>'+(location.hash === '#playtest' ? '<button class="btn ghost" type="button" id="mLog">Playtest log</button>' : '')+'<button class="btn" type="button" id="mClose">Back to the lab</button>');
  if($('mLog')) $('mLog').onclick = showLog;
  $('mSound').onclick = () => { S.muted = !S.muted; save(); const w = MUS.want; if(S.muted) { music(null); MUS.want = w; } else { MUS.cur = null; music(w); } menu(); };
  $('mRestart').onclick = () => { modal('<h3>U want a screen wipe?</h3><p>It\'ll wipe out your abysmal progress. All of it.</p><div class="row2"><button class="btn ghost" type="button" id="rNo">No thanks</button><button class="btn" type="button" id="rYes">Wipe it</button></div>'); $('rNo').onclick = closeModal; $('rYes').onclick = () => { closeModal(); wipeFx(restart); }; };
