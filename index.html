@@ -151,6 +151,21 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-o
 .finale{text-align:center;color:#fff4e0;display:flex;flex-direction:column;gap:10px;padding-top:10px;animation:rise 1.2s ease}
 @keyframes rise{from{opacity:0;transform:translateY(20px)}}
 .finale h2{font-family:Rye,serif;font-size:clamp(34px,10vw,50px);line-height:1;text-shadow:0 3px 0 #5a2a3a}
+#feud{position:fixed;inset:0;z-index:15;display:flex;justify-content:center;overflow:auto;background:radial-gradient(circle at 50% 0,#3a2350,#0b0812 75%)}
+.fd{width:100%;max-width:480px;padding:16px;display:flex;flex-direction:column;gap:10px;min-height:100%;justify-content:center}
+.fdhead{display:flex;align-items:center;gap:12px}.fdhead h3{font-size:26px;color:#ffd25a}.fdhead span{font-size:13px;color:var(--mute)}
+.fdcat{width:64px;height:64px;flex:none;animation:bob 2.4s ease-in-out infinite}.fdcat svg{width:100%;height:100%}
+.fq{font-family:'Space Grotesk',Inter,sans-serif;font-size:20px;font-weight:700;color:#fff4e0;line-height:1.2}.fsub{font-size:13px;color:var(--mute);margin-top:-6px}
+.board{display:grid;gap:6px;perspective:600px}
+.fslot{display:flex;justify-content:space-between;align-items:center;min-height:42px;padding:0 14px;border-radius:10px;border:2px solid #ffd25a;background:#2456c9;color:#fff;font-weight:700;font-size:16px}
+.fslot.hid{background:#16285c;color:#8fa6e0;border-color:#5a6fb0}.fslot.flip{animation:fflip .45s ease}
+@keyframes fflip{0%{transform:rotateX(90deg)}100%{transform:none}}
+.strikes{display:flex;gap:10px;justify-content:center}.x{color:#ff3b3b;font-size:26px;font-weight:900;opacity:.15}.x.on{opacity:1;animation:pop .3s}
+.fsay{min-height:60px;font-size:17px}
+.frow{display:flex;gap:8px}.frow input{flex:1;min-width:0;font-size:16px;padding:0 14px;min-height:48px;border-radius:12px;border:2px solid #6b5a80;background:#1a1426;color:#fff}
+.clues{font-size:13px;color:var(--gold);min-height:18px}
+.bigx{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font-size:180px;font-weight:900;color:#ff2a2a;text-shadow:0 0 30px #f008;pointer-events:none;z-index:20;animation:bigx .7s forwards}
+@keyframes bigx{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}25%{transform:translate(-50%,-50%) scale(1.1);opacity:1}100%{transform:translate(-50%,-50%) scale(1);opacity:0}}
 .finale .credit{font-size:10px;opacity:.55;margin:6px 0 0;letter-spacing:.02em}
 .finale .plus2{font-family:Rye,serif;font-size:22px;color:#ffd27a}
 .finale .xmas{font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:700;margin-top:14px}
@@ -950,7 +965,7 @@ function catHead(v, scarf, bare){
  return '<svg viewBox="0 0 100 100">'+(bare?'':'<rect width="100" height="100" rx="12" fill="#1b1424"/>')+earL+earR+'<ellipse cx="50" cy="58" rx="32" ry="27" fill="#5a5e6d"/><path d="M33 56 Q40 50 47 56 Q40 60 33 56Z M53 56 Q60 50 67 56 Q60 60 53 56Z" fill="#ffd25a"/><path d="M32 53 L48 54 M52 54 L68 52" stroke="#2b2d36" stroke-width="2.5"/><ellipse cx="40" cy="56.5" rx="1.6" ry="3" fill="#15100c"/><ellipse cx="60" cy="56.5" rx="1.6" ry="3" fill="#15100c"/><path d="M47 65 L53 65 L50 69Z" fill="#e8a7a0"/><path d="M42 73 Q47 77 50 72 Q55 78 61 70" stroke="#2b2d36" stroke-width="2" fill="none"/><path d="M30 84 Q50 94 70 84" stroke="'+(scarf||'#e8402a')+'" stroke-width="7" fill="none"/></svg>';
 }
 const shuffle = a => { const b = a.slice(); for(let i=b.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [b[i],b[j]] = [b[j],b[i]]; } return b; };
-function puzzle(st, id){ if(st===1) hunt(id); else if(st===2) flight(id); else chase(id); }
+function puzzle(st, id){ if(st===1) feud(id); else if(st===2) flight(id); else chase(id); }
 
 // ---------- act 2: the chase ----------
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -1051,59 +1066,97 @@ function flight(id){
  });
 }
 
-// ---------- act 1: flashlight hunt ----------
-function hunt(id){
- const intro = {detector:"Your detector picked up movement in the space junkyard. Then the lights went out.", spyphone:"Your periscope spotted ears behind the junk. Then he cut the lights.", stakeout:"Something climbed into your stakeout box. Then the lights went out."}[id];
- dialogue([['MC', intro],['MC',"Drag to shine your light. He only moves when you're not looking at him. Keep your light on the real one to catch him."],['MC',"Careful. He brought quantum duplicates."],['CAT',"Spooky. I love it."]], () => {
-  music('hunt'); const W = innerWidth, H = innerHeight, top = 120;
-  const G = document.createElement('div'); G.id = 'hunt';
-  let junk = '';
-  for(let i=0;i<10;i++){ const r = 34+Math.random()*50, x = Math.random()*(W-r), y = top+Math.random()*(H-top-r); junk += '<div class="rock" style="left:'+x+'px;top:'+y+'px;width:'+r+'px;height:'+r+'px">'+rockSVG()+'</div>'; }
-  G.innerHTML = '<div class="field">'+junk+'</div><div class="cats" id="hCats"></div><div class="dark" id="hDark"></div><div class="obs" id="hObs"></div><div class="hud"><h3>Find him</h3><p id="hHelp">Drag to shine your light.</p><p id="hCount">Caught 0 of 2</p></div>';
+// ---------- act 1: survey says ----------
+const FEUD = [
+ {q:"Name your favorite pizza topping.", sub:"According to your sister.", need:1,
+  ans:[{a:"Ceres 'nduja sausage", p:100, k:['nduja','ndujasausage','ceresnduja','ceres','ceresnduja sausage','ndooja','enduja','njuda','nduya','ndujas']}],
+  near:{sausage:"Close... but WHICH sausage? The one you talk about constantly.", spicysausage:"Close... but WHICH sausage? The one you talk about constantly.", italiansausage:"Close... but WHICH sausage? The one you talk about constantly."},
+  hint:"Think Ceres.", win:"Your favorite topping. That you have never once eaten. Iconic.", lose:"You talk about it EVERY time and you still missed it?", clue:"He's somewhere dark."},
+ {q:"Every morning, Dad asks: \"Did you take your ___?\"", sub:"Finish the sentence.", need:1,
+  ans:[{a:"Vitamin D", p:100, k:['vitamind','vitd','vitamind3','d3','d','thed','vitamindee','vitamind3s','vitaminds']}],
+  near:{vitamin:"Close... but WHICH vitamin? He's very specific.", vitamins:"Close... but WHICH vitamin? He's very specific.", vitaminpill:"Close... but WHICH vitamin? He's very specific."},
+  hint:"It comes from the sun. Allegedly.", win:"Did YOU take yours today? Dad's watching.", lose:"Dad would be so disappointed.", clue:"...somewhere with a door."},
+ {q:"What did you two stick on the wall to make designs?", sub:"Your sister remembers.", need:1,
+  ans:[{a:"Bendaroos", p:100, k:['bendaroos','bendaroo','wikkistix','wikkisticks','wikistix','wikisticks','waxsticks','waxysticks','bendysticks','bendyroos']}],
+  near:{wax:"Getting warmer. Say the actual name.", stickers:"Nope. Waxier.", tape:"Nope. Bendier."},
+  hint:"Waxy. Bendy. Sticky. Think harder.", win:"Bendaroos. A classic. Your walls never recovered.", lose:"Your walls remember. You don't?", clue:"...that smells faintly of tuna."},
+ {q:"Name your sister's favorite Post Malone song.", sub:"Find 3 of the 5 answers.", need:3,
+  ans:[{a:"Sugar Wraith", p:38, k:['sugarwraith','sugarwrath','sugarwraiths','sugar','wraith'], top:"...okay, maybe you DO know her."},
+   {a:"Hollywood's Bleeding", p:27, k:['hollywoodsbleeding','hollywoodbleeding','hollywood']},
+   {a:"Sunflower", p:17, k:['sunflower','sunflowr','sunflowers','spiderman','spidermansong','spiderversesong']},
+   {a:"Motley Crew", p:11, k:['motleycrew','motleycrue','motley']},
+   {a:"Chemicals", p:7, k:['chemicals','chemical']}],
+  other:['circles','congratulations','betternow','rockstar','wow','ifallapart','psycho','goodbyes','ihadsomehelp','whiteiverson','takewhatyouwant','saintropez','enemies','allmyfriends','wrapped','overnow','candypaint','stay','fortnight','cooped','mourning','jonestown','pickuptheslack','feelingwhitney','deja','allthestars','rich','paranoid','yourfavourite','die','moonage','rockstar'],
+  hint:"Her #1 is sweet AND spooky.", win:"Fine. You know your sister. Disgusting.", lose:"Do you even know your sister?", clue:"...and it HUMS."}
+];
+function fnorm(t){ return (t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'').replace(/^(the|my|a|an)(?=.{3})/,''); }
+function lev(a, b){ const m = a.length, n = b.length, d = []; for(let i=0;i<=m;i++){ d[i] = [i]; for(let j=1;j<=n;j++) d[i][j] = i ? 0 : j; } for(let i=1;i<=m;i++) for(let j=1;j<=n;j++){ const c = a[i-1]===b[j-1] ? 0 : 1; d[i][j] = Math.min(d[i-1][j]+1, d[i][j-1]+1, d[i-1][j-1]+c); if(i>1 && j>1 && a[i-1]===b[j-2] && a[i-2]===b[j-1]) d[i][j] = Math.min(d[i][j], d[i-2][j-2]+1); } return d[m][n]; }
+function fmatch(g, keys, loose){
+ if(keys.includes(g)) return true; if(!loose) return false;
+ return keys.some(k => k.length >= 5 && (lev(g, k) <= (k.length >= 8 ? 2 : 1) || (g.length > k.length && g.includes(k))));
+}
+function feud(id){
+ const intro = {detector:"Your detector went off next to a pile of space junk. Something inside it cleared its throat.", spyphone:"Your periscope caught him on camera, hiding in the space junk.", stakeout:"Your stakeout box caught him sneaking around the space junk."}[id];
+ dialogue([['MC', intro],['CAT',"Welcome to SURVEY SAYS. I'm your host."],['CAT',"I surveyed your sister about you. Match her answers and I'll tell you where I'm hiding."],['CAT',"Three strikes and you're out. Type your answers. Spelling counts. Mostly."]], () => {
+  music('lab');
+  const G = document.createElement('div'); G.id = 'feud';
+  G.innerHTML = '<div class="fd"><div class="fdhead"><div class="fdcat">'+catHead('real','#e8402a',true)+'</div><div><h3>Survey says!</h3><span id="fProg"></span></div></div>'+
+   '<div class="fq" id="fQ"></div><div class="fsub" id="fSub"></div><div class="board" id="fBoard"></div><div class="strikes" id="fX"><b class="x">✕</b><b class="x">✕</b><b class="x">✕</b></div>'+
+   '<div class="tsay fsay" id="fSay" aria-live="polite"></div><form class="frow" id="fForm" autocomplete="off"><input id="fIn" type="text" placeholder="Your answer" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="btn" type="submit">Go</button></form><div class="clues" id="fClues"></div></div>';
   document.body.appendChild(G);
-  const dark = $('hDark'), ring = $('hObs'), catsEl = $('hCats');
-  let R = 105, beam = {x:W/2, y:H*0.55}, round = 0, cats = [], raf, last = performance.now(), talkT = 0, over = false;
-  const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
-  function spot(avoid){ for(let k=0;k<40;k++){ const p = {x:40+Math.random()*(W-80), y:top+30+Math.random()*(H-top-80)}; if((!avoid || dist(p,avoid) > R+70) && cats.every(c => !c.alive || dist(c,p) > 90)) return p; } return {x:40+Math.random()*(W-80), y:top+30+Math.random()*(H-top-80)}; }
-  function place(c, p){ c.x = p.x; c.y = p.y; c.el.style.transform = 'translate('+(p.x-30)+'px,'+(p.y-30)+'px)'; }
+  let qi = 0, strikes = 0, found = [], losses = 0, busyF = false; const clues = [];
+  const say2 = t => { $('fSay').textContent = t; };
+  function bigX(){ const x = document.createElement('div'); x.className = 'bigx'; x.textContent = '✕'; G.appendChild(x); setTimeout(() => x.remove(), 700); tone(120,0,.45,'sawtooth',.1); tone(113,0,.45,'square',.06); }
+  function ding(){ tone(880,0,.15,'triangle',.12); tone(1320,.1,.3,'triangle',.12); }
   function setup(){
-   catsEl.innerHTML = ''; cats = [];
-   const vs = round === 0 ? [['real'],['up'],['mirror'],['up','#3f7fe0']] : [['real'],['up'],['mirror'],['up','#3f7fe0'],['mirror','#3f7fe0']];
-   vs.forEach(([v, sc], i) => { const el = document.createElement('div'); el.className = 'hcat'; el.innerHTML = catHead(v, sc, true); catsEl.appendChild(el); const c = {el, real: i===0, alive: true, obs: 0, tele: 1.5}; cats.push(c); place(c, spot(beam)); });
-   R = round === 0 ? 105 : 82; $('hCount').textContent = 'Caught ' + round + ' of 2';
+   const Q = FEUD[qi]; strikes = 0; found = [];
+   $('fProg').textContent = 'Question ' + (qi+1) + ' of ' + FEUD.length;
+   $('fQ').textContent = Q.q; $('fSub').textContent = Q.sub;
+   $('fBoard').innerHTML = Q.ans.map((a, i) => '<div class="fslot hid" id="fs'+i+'"><span>'+(i+1)+'</span><span></span></div>').join('');
+   drawX(); $('fIn').value = '';
+   if(losses >= 1) say2(Q.hint); else say2(qi === 0 ? "First question. Easy one. Probably." : ["Next question. Don't embarrass yourself.","Moving on. I'm still hiding, by the way.","Last one. Your sister picked a hard one."][qi-1]);
   }
-  function glint(p){ const g = document.createElement('div'); g.className = 'glint'; g.style.left = p.x+'px'; g.style.top = p.y+'px'; G.appendChild(g); setTimeout(() => g.remove(), 500); }
-  function help(t){ $('hHelp').textContent = t; }
-  function move(e){ beam.x = e.clientX; beam.y = e.clientY - (e.pointerType==='touch' ? 70 : 0); }
-  G.addEventListener('pointerdown', move); G.addEventListener('pointermove', move);
-  setup();
-  function frame(now){
-   const dt = Math.min(0.05, (now-last)/1000); last = now; talkT -= dt;
-   dark.style.background = 'radial-gradient(circle at '+beam.x+'px '+beam.y+'px, transparent 0, transparent '+(R*0.72)+'px, rgba(5,3,9,.97) '+R+'px)';
-   const real = cats[0]; let ringOn = false;
-   cats.forEach(c => {
-    if(!c.alive) return;
-    const lit = dist(c, beam) < R*0.75;
-    if(c.real){
-     if(lit){ c.obs += dt; ringOn = true; ring.style.transform = 'translate('+(c.x-40)+'px,'+(c.y-40)+'px)'; ring.style.background = 'conic-gradient(#ffd25a '+(c.obs/1.3*360)+'deg, transparent 0)';
-      if(c.obs >= 1.3 && !over){
-       over = true; sfx('win'); L('hunt', 'caught him, round ' + (round+1));
-       if(round === 0){ help("Okay, you saw me. Try to grab me and one kick I'll give you."); setTimeout(() => { round = 1; over = false; setup(); help('Find him again. Smaller light this time.'); }, 1400); }
-       else { help("Fine. FINE. You found me."); setTimeout(() => { cancelAnimationFrame(raf); G.remove(); clearStage(1); }, 1400); return; }
-      }
-     } else {
-      c.obs = Math.max(0, c.obs - dt*2); c.tele -= dt;
-      if(c.tele <= 0){ glint(c); place(c, spot(beam)); c.tele = 1.3 + Math.random()*1.2; }
-      if(talkT <= 0){ const d = dist(c, beam); help(d < R+120 ? ['Warmer.','Getting warmer. Unfortunately.','Close. Not close enough.'][Math.floor(Math.random()*3)] : ['Cold. Very cold.','Brr. Nowhere near.','Are you even looking?'][Math.floor(Math.random()*3)]); talkT = 3.2; }
-     }
-    } else if(lit){ c.obs += dt; c.el.style.opacity = 1 - c.obs/0.9*0.6;
-     if(c.obs >= 0.9){ c.alive = false; L('hunt', 'lit a duplicate'); c.el.classList.add('poof'); sfx('fail'); help(['Quantum duplicate. Rude.','That was a copy. The real me moved.','Wrong cat. I just teleported, by the way.'][Math.floor(Math.random()*3)]); talkT = 2.2; glint(real); place(real, spot(beam)); }
-    } else { c.obs = Math.max(0, c.obs - dt); c.el.style.opacity = 1; }
-   });
-   ring.style.opacity = ringOn ? 1 : 0;
-   raf = requestAnimationFrame(frame);
+  function drawX(){ [...$('fX').children].forEach((x, i) => x.classList.toggle('on', i < strikes)); }
+  function flip(i){ const Q = FEUD[qi], a = Q.ans[i], s = $('fs'+i); s.className = 'fslot flip'; s.innerHTML = '<span>'+esc(a.a)+'</span><span>'+a.p+'</span>'; }
+  function strike(msg){
+   strikes++; drawX(); bigX(); L('feud', 'strike: ' + $('fIn').value);
+   const Q = FEUD[qi];
+   if(strikes >= 3){
+    losses++; busyF = true; say2(Q.lose); L('feud', 'lost Q' + (qi+1));
+    setTimeout(() => {
+     if(losses >= 3){ Q.ans.forEach((a, i) => { if(!found.includes(i)) flip(i); }); say2("Fine, I'll show you. Write it down. Moving on."); setTimeout(() => { busyF = false; next(); }, 2600); }
+     else { busyF = false; setup(); }
+    }, 1800);
+   } else say2(msg || (strikes === 2 && Q.need === 1 ? Q.hint : ["Survey says... NOPE.","Not on the board. Shocking.","Your sister would never.","Wrong. I'm getting comfortable in here."][Math.floor(Math.random()*4)]));
   }
-  raf = requestAnimationFrame(frame);
+  function next(){
+   const Q = FEUD[qi]; clues.push(Q.clue); $('fClues').innerHTML = '<b>Clues:</b> ' + clues.map(esc).join(' ');
+   qi++; losses = 0;
+   if(qi >= FEUD.length){ busyF = true; sfx('win'); say2("...It's the old space fridge. I'm in the space fridge. Fine. FINE. You found me."); L('feud', 'found him'); setTimeout(() => { G.remove(); clearStage(1); }, 2600); return; }
+   setup();
+  }
+  $('fForm').onsubmit = e => {
+   e.preventDefault(); if(busyF) return;
+   const raw = $('fIn').value.trim(); const g = fnorm(raw); if(!g) return;
+   const Q = FEUD[qi]; L('feud', 'Q' + (qi+1) + ': ' + raw);
+   let hit = Q.ans.findIndex(a => fmatch(g, a.k, false));
+   if(hit < 0 && Q.near && Q.near[g]){ say2(Q.near[g]); $('fIn').value = ''; return; }
+   if(hit < 0) hit = Q.ans.findIndex(a => fmatch(g, a.k, true));
+   if(hit < 0 && Q.near){ const nk = Object.keys(Q.near).find(k => g.includes(k)); if(nk){ say2(Q.near[nk]); $('fIn').value = ''; return; } }
+   $('fIn').value = '';
+   if(hit >= 0){
+    if(found.includes(hit)){ say2("Already on the board. Nice try."); return; }
+    found.push(hit); flip(hit); ding(); const a = Q.ans[hit];
+    if(found.length >= Q.need){ busyF = true; say2(a.top || Q.win); L('feud', 'cleared Q' + (qi+1));
+     setTimeout(() => { Q.ans.forEach((x, i) => { if(!found.includes(i)) flip(i); }); }, 900);
+     setTimeout(() => { busyF = false; next(); }, Q.ans.length > 1 ? 3200 : 2400);
+    } else say2((a.top || ["Survey says... YES. Ugh.","On the board. Lucky guess.","Fine. That one's there."][Math.floor(Math.random()*3)]) + ' ' + (Q.need - found.length) + ' more.');
+    return;
+   }
+   if(Q.other && Q.other.some(o => fmatch(g, [o], true))){ strike("That IS a Post Malone song. Just not one of hers."); return; }
+   strike();
+  };
+  setup(); setTimeout(() => { try{ $('fIn').focus(); }catch(e){} }, 300);
  });
 }
 
@@ -1151,7 +1204,7 @@ function talk(id){
 function clearStage(st){
  L('act cleared', 'Act ' + st); if(st < 3) music('lab'); S.cleared.push(st); renderProg(); save();
  if(st===1){
-  dialogue([['CAT',"Fine, you spotted me. Spotting isn't catching."],['SYS','Subject has launched toward the moon.'],
+  dialogue([['CAT',"Fine, you know your family. Knowing isn't catching."],['SYS','Subject has launched toward the moon.'],
    ['MC',"He's parked on the moon with your present. We need to get up there."],
    ['MC',"I found balloons, a set of wheels and a desk fan. Build something that flies."],['CAT',"You? Fly? Adorable."]], () => {
     S.stage = 2; S.hb = 0; hintNote(); S.order.push(...UNLOCK[2]); S.order = shuffle(S.order); hintLevel = 0; lastProgress = Date.now();
@@ -1206,7 +1259,7 @@ function journal(){
  $('jClose').onclick = closeModal;
 }
 function menu(){
- modal('<h3>Menu</h3><p style="font-size:13px">Version 27 · find, fly, tempt</p><div class="row2"><button class="btn ghost" type="button" id="mSound">Sound: '+(S.muted?'off':'on')+'</button><button class="btn ghost" type="button" id="mRestart">Screen wipe</button></div>'+(location.hash === '#playtest' ? '<button class="btn ghost" type="button" id="mLog">Playtest log</button>' : '')+'<button class="btn" type="button" id="mClose">Back to the lab</button>');
+ modal('<h3>Menu</h3><p style="font-size:13px">Version 28 · find, fly, tempt</p><div class="row2"><button class="btn ghost" type="button" id="mSound">Sound: '+(S.muted?'off':'on')+'</button><button class="btn ghost" type="button" id="mRestart">Screen wipe</button></div>'+(location.hash === '#playtest' ? '<button class="btn ghost" type="button" id="mLog">Playtest log</button>' : '')+'<button class="btn" type="button" id="mClose">Back to the lab</button>');
  if($('mLog')) $('mLog').onclick = showLog;
  $('mSound').onclick = () => { S.muted = !S.muted; save(); const w = MUS.want; if(S.muted) { music(null); MUS.want = w; } else { MUS.cur = null; music(w); } menu(); };
  $('mRestart').onclick = () => { modal('<h3>U want a screen wipe?</h3><p>It\'ll wipe out your abysmal progress. All of it.</p><div class="row2"><button class="btn ghost" type="button" id="rNo">No thanks</button><button class="btn" type="button" id="rYes">Wipe it</button></div>'); $('rNo').onclick = closeModal; $('rYes').onclick = () => { closeModal(); wipeFx(restart); }; };
