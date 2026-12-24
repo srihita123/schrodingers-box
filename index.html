@@ -151,6 +151,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-o
 .finale{text-align:center;color:#fff4e0;display:flex;flex-direction:column;gap:10px;padding-top:10px;animation:rise 1.2s ease}
 @keyframes rise{from{opacity:0;transform:translateY(20px)}}
 .finale h2{font-family:Rye,serif;font-size:clamp(34px,10vw,50px);line-height:1;text-shadow:0 3px 0 #5a2a3a}
+.finale .credit{font-size:10px;opacity:.55;margin:6px 0 0;letter-spacing:.02em}
 .finale .plus2{font-family:Rye,serif;font-size:22px;color:#ffd27a}
 .finale .xmas{font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:700;margin-top:14px}
 .finale p{margin:0;font-size:17px}
@@ -570,7 +571,7 @@ function unlockIOS(){
  try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){}
  try{ const a = new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAAAA'); a.loop = true; a.volume = 0.01; a.setAttribute('playsinline',''); a.play().catch(() => {}); window._keepAlive = a; }catch(e){}
 }
-function ac(){ unlockIOS(); if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ AC = null; } } if(AC && AC.state==='suspended'){ AC.resume().catch(()=>{}); } return AC; }
+function ac(){ unlockIOS(); if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ AC = null; } if(AC) loadWest(); } if(AC && AC.state==='suspended'){ AC.resume().catch(()=>{}); } return AC; }
 function tone(f, t, d, type, vol){ const c = ac(); if(!c || S.muted) return; const o = c.createOscillator(), g = c.createGain(); o.type = type||'triangle'; o.frequency.setValueAtTime(f, c.currentTime+t); g.gain.setValueAtTime(0.0001, c.currentTime+t); g.gain.exponentialRampToValueAtTime(vol||0.12, c.currentTime+t+0.015); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime+t+d); o.connect(g).connect(c.destination); o.start(c.currentTime+t); o.stop(c.currentTime+t+d+0.05); }
 function noise(t, d, vol, hp){ const c = ac(); if(!c || S.muted) return; const b = c.createBuffer(1, Math.max(1, c.sampleRate*d), c.sampleRate), ch = b.getChannelData(0); for(let i=0;i<ch.length;i++) ch[i] = (Math.random()*2-1)*(1-i/ch.length); const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); f.type='highpass'; f.frequency.value = hp||800; g.gain.value = vol||0.1; s.buffer = b; s.connect(f).connect(g).connect(c.destination); s.start(c.currentTime+t); }
 function sfx(k){
@@ -771,20 +772,32 @@ const TRACKS = {
   if(sec === 'B' && s%16 === 0) fiddle2(C, mf(ch.c2 + 12), t, 16*sp*0.95, 0.025);
  }}
 };
+let WEST = null, WESTLOAD = false;
+function loadWest(){
+ if(WEST || WESTLOAD || !AC) return; WESTLOAD = true;
+ fetch('ending.mp3').then(r => r.arrayBuffer()).then(b => new Promise((res, rej) => AC.decodeAudioData(b, res, rej))).then(b => { WEST = b; if(MUS.want === 'western' && MUS.cur !== 'western') music('western'); }).catch(() => { WESTLOAD = false; });
+}
 function music(name){
  MUS.want = name;
  const c = AC; if(!c) return;
  if(c.state !== 'running') c.resume().catch(() => {});
  if(MUS.cur === name && (MUS.g || !name)) return;
  if(MUS.g){ const old = MUS.g; old.gain.setTargetAtTime(0.0001, c.currentTime, 0.35); setTimeout(() => { try{ old.disconnect(); }catch(e){} }, 2500); MUS.g = null; }
+ if(MUS.src){ const os = MUS.src; MUS.src = null; setTimeout(() => { try{ os.stop(); }catch(e){} }, 2500); }
  MUS.cur = name;
  if(!name || S.muted) return;
+ if(name === 'western'){
+  if(!WEST){ MUS.cur = null; loadWest(); return; }
+  const wg = c.createGain(); wg.gain.value = 0.85; wg.connect(c.destination);
+  const src = c.createBufferSource(); src.buffer = WEST; src.loop = true; src.connect(wg); src.start();
+  MUS.g = wg; MUS.src = src; return;
+ }
  const g = c.createGain(); g.gain.value = 0.0001; g.gain.setTargetAtTime(({lab:1, hunt:1.3, chase:1.1, talk:1.7, western:1.8})[name] || 1, c.currentTime, 0.5); g.connect(bus());
  MUS.g = g; MUS.step = 0; MUS.next = c.currentTime + 0.15;
  if(!MUS.timer) MUS.timer = setInterval(musicTick, 90);
 }
 function musicTick(){
- const c = AC; if(!c || !MUS.g || !MUS.cur) return; const T = TRACKS[MUS.cur]; const sp = 60/T.bpm/T.div;
+ const c = AC; if(!c || !MUS.g || !MUS.cur || MUS.cur === 'western') return; const T = TRACKS[MUS.cur]; const sp = 60/T.bpm/T.div;
  if(MUS.next < c.currentTime) MUS.next = c.currentTime + 0.05;
  while(MUS.next < c.currentTime + 0.3){ try{ T.play(MUS.step % T.len, MUS.next, MUS.g, sp); }catch(e){} MUS.step++; MUS.next += sp; }
 }
@@ -1177,7 +1190,7 @@ function showPoster(){
 }
 function finale(){
  S.phase = 'done'; save(); sfx('win');
- $('posterBox').innerHTML = '<div class="finale"><h2>RED DEAD REDEMPTION</h2><div class="plus2">+ UNDEAD NIGHTMARE</div><div class="xmas">Merry Christmas, cowboy!</div><p>Your bounty is waiting under the tree.</p><button type="button" class="again" id="again">Play again</button>'+(location.hash === '#playtest' ? '<button type="button" class="again" id="endLog">Playtest log</button>' : '')+'</div>';
+ $('posterBox').innerHTML = '<div class="finale"><h2>RED DEAD REDEMPTION</h2><div class="plus2">+ UNDEAD NIGHTMARE</div><div class="xmas">Merry Christmas, cowboy!</div><p>Your bounty is waiting under the tree.</p><div class="credit">Music: "Cesare Rides Again" by WombatNoisesAudio</div><button type="button" class="again" id="again">Play again</button>'+(location.hash === '#playtest' ? '<button type="button" class="again" id="endLog">Playtest log</button>' : '')+'</div>';
  $('again').onclick = restart;
  if($('endLog')) $('endLog').onclick = showLog;
 }
@@ -1193,7 +1206,7 @@ function journal(){
  $('jClose').onclick = closeModal;
 }
 function menu(){
- modal('<h3>Menu</h3><p style="font-size:13px">Version 26 · find, fly, tempt</p><div class="row2"><button class="btn ghost" type="button" id="mSound">Sound: '+(S.muted?'off':'on')+'</button><button class="btn ghost" type="button" id="mRestart">Screen wipe</button></div>'+(location.hash === '#playtest' ? '<button class="btn ghost" type="button" id="mLog">Playtest log</button>' : '')+'<button class="btn" type="button" id="mClose">Back to the lab</button>');
+ modal('<h3>Menu</h3><p style="font-size:13px">Version 27 · find, fly, tempt</p><div class="row2"><button class="btn ghost" type="button" id="mSound">Sound: '+(S.muted?'off':'on')+'</button><button class="btn ghost" type="button" id="mRestart">Screen wipe</button></div>'+(location.hash === '#playtest' ? '<button class="btn ghost" type="button" id="mLog">Playtest log</button>' : '')+'<button class="btn" type="button" id="mClose">Back to the lab</button>');
  if($('mLog')) $('mLog').onclick = showLog;
  $('mSound').onclick = () => { S.muted = !S.muted; save(); const w = MUS.want; if(S.muted) { music(null); MUS.want = w; } else { MUS.cur = null; music(w); } menu(); };
  $('mRestart').onclick = () => { modal('<h3>U want a screen wipe?</h3><p>It\'ll wipe out your abysmal progress. All of it.</p><div class="row2"><button class="btn ghost" type="button" id="rNo">No thanks</button><button class="btn" type="button" id="rYes">Wipe it</button></div>'); $('rNo').onclick = closeModal; $('rYes').onclick = () => { closeModal(); wipeFx(restart); }; };
