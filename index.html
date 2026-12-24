@@ -544,7 +544,7 @@ const MISSION = {
 // ---------- state ----------
 const fresh = () => ({v:1,streak:0,t0:0,name:'',phase:'title',stage:1,found:[],how:{},order:START.slice(),slots:[null,null],used:[],spec:[],pr:{},muted:false,cleared:[]});
 let S = fresh();
-const SK = 'sbox-v2';
+const SK = 'sbox-v3';
 function save(){ try{ localStorage.setItem(SK, JSON.stringify(S)); }catch(e){} }
 function loadLocal(){ try{ const d = JSON.parse(localStorage.getItem(SK)||'null'); if(d && d.v===1) return d; }catch(e){} return null; }
 
